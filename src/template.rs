@@ -57,15 +57,50 @@ pub fn create_project(dir: &Path, template: &str) -> Result<Vec<String>> {
         "towerdefense" | "td" => {
             write(dir, "aether.project.json", &manifest("Rune Siege", "A 3/4-view tower defense: raise towers on glowing pads, survive 5 waves."), &mut written)?;
             write(dir, "scenes/main.scene.json", &serde_json::to_string_pretty(&td_scene())?, &mut written)?;
-            write(dir, "behaviours/director.rhai", TD_DIRECTOR, &mut written)?;
-            write(dir, "behaviours/enemy.rhai", TD_ENEMY, &mut written)?;
-            write(dir, "behaviours/tower.rhai", TD_TOWER, &mut written)?;
-            write(dir, "behaviours/player.rhai", TD_PLAYER, &mut written)?;
-            write(dir, "behaviours/autoplay.rhai", TD_AUTOPLAY, &mut written)?;
+            write(dir, "behaviours/td_director.rhai", TD_DIRECTOR, &mut written)?;
+            write(dir, "behaviours/td_enemy.rhai", TD_ENEMY, &mut written)?;
+            write(dir, "behaviours/td_tower.rhai", TD_TOWER, &mut written)?;
+            write(dir, "behaviours/td_player.rhai", TD_PLAYER, &mut written)?;
+            write(dir, "behaviours/td_autoplay.rhai", TD_AUTOPLAY, &mut written)?;
             write(dir, "behaviours/float.rhai", FLOAT, &mut written)?;
             write_bytes(dir, "assets/tree.obj", include_bytes!("../samples/tree.obj"), &mut written)?;
             write_bytes(dir, "assets/tree.mtl", include_bytes!("../samples/tree.mtl"), &mut written)?;
             write(dir, "README.md", TD_README, &mut written)?;
+        }
+        "breakout" | "bricks" => {
+            write(dir, "aether.project.json", &manifest("Prism Breaker", "A fixed front-view arcade brick breaker: bounce the ball, clear 24 bricks, keep 3 lives."), &mut written)?;
+            write(dir, "scenes/main.scene.json", &serde_json::to_string_pretty(&breakout_scene())?, &mut written)?;
+            write(dir, "behaviours/brk_paddle.rhai", BREAKOUT_PADDLE, &mut written)?;
+            write(dir, "behaviours/brk_ball.rhai", BREAKOUT_BALL, &mut written)?;
+            write(dir, "behaviours/brk_autoplay.rhai", BREAKOUT_AUTOPLAY, &mut written)?;
+            write(dir, "README.md", BREAKOUT_README, &mut written)?;
+        }
+        "flappy" | "flap" => {
+            write(dir, "aether.project.json", &manifest("Sky Flap", "A side-view one-button flyer: flap through 10 scrolling pipe gaps."), &mut written)?;
+            write(dir, "scenes/main.scene.json", &serde_json::to_string_pretty(&flappy_scene())?, &mut written)?;
+            write(dir, "behaviours/flap_director.rhai", FLAPPY_DIRECTOR, &mut written)?;
+            write(dir, "behaviours/flap_bird.rhai", FLAPPY_BIRD, &mut written)?;
+            write(dir, "behaviours/flap_pipe.rhai", FLAPPY_PIPE, &mut written)?;
+            write(dir, "behaviours/flap_autoplay.rhai", FLAPPY_AUTOPLAY, &mut written)?;
+            write(dir, "behaviours/float.rhai", FLOAT, &mut written)?;
+            write(dir, "README.md", FLAPPY_README, &mut written)?;
+        }
+        "physics" | "sandbox" => {
+            write(dir, "aether.project.json", &manifest("Chain Reaction", "A rigid-body sandbox: wrecking ball, crates, bouncy balls and shockwave landings."), &mut written)?;
+            write(dir, "scenes/main.scene.json", &serde_json::to_string_pretty(&physics_scene())?, &mut written)?;
+            write(dir, "behaviours/phy_player.rhai", PHYSICS_PLAYER, &mut written)?;
+            write(dir, "behaviours/phy_crate.rhai", PHYSICS_CRATE, &mut written)?;
+            write(dir, "behaviours/phy_bouncy.rhai", PHYSICS_BALL, &mut written)?;
+            write(dir, "behaviours/orb.rhai", ORB, &mut written)?;
+            write(dir, "behaviours/goal.rhai", GOAL, &mut written)?;
+            write(dir, "README.md", PHYSICS_README, &mut written)?;
+        }
+        "anime" | "idol" => {
+            write(dir, "aether.project.json", &manifest("Hoshino Stage", "A chibi anime idol built from procedural parts with a native Rust dance controller (idle, wave, spin, jump)."), &mut written)?;
+            write(dir, "scenes/main.scene.json", &serde_json::to_string_pretty(&anime_scene())?, &mut written)?;
+            write(dir, "behaviours/anime_dance.rhai", ANIME_DANCE_DOC, &mut written)?;
+            write(dir, "behaviours/float.rhai", FLOAT, &mut written)?;
+            write(dir, "README.md", ANIME_README, &mut written)?;
         }
         "empty" => {
             write(dir, "aether.project.json", &manifest("New Aether Game", "An empty Aether project."), &mut written)?;
@@ -162,7 +197,7 @@ fn garden_scene() -> Value {
 
     // ---------------- island ----------------
     ents.push(ent("island-base", &["ground", "static"], [0.0, 1.0, 0.0], [0.0, 0.0, 0.0], [16.0, 2.0, 14.0], vec![
-        mesh("box", json!({ "color": [0.20, 0.165, 0.16], "roughness": 0.92, "pattern": "checker", "patternColor": [0.135, 0.11, 0.115], "patternScale": 6.0 })),
+        mesh("box", json!({ "color": [0.225, 0.185, 0.18], "roughness": 0.92, "pattern": "bricks", "patternColor": [0.105, 0.088, 0.095], "patternScale": 1.8 })),
         json!({ "type": "collider", "shape": "box" }),
         json!({ "type": "rigidbody", "kind": "static" })
     ]));
@@ -173,7 +208,7 @@ fn garden_scene() -> Value {
     ]));
     // a sandy rim / lower terrace for depth
     ents.push(ent("island-rim", &["static"], [0.0, 0.72, 0.0], [0.0, 0.0, 0.0], [19.0, 1.44, 17.0], vec![
-        mesh("box", json!({ "color": [0.155, 0.13, 0.13], "roughness": 0.95, "pattern": "stripes", "patternColor": [0.105, 0.09, 0.095], "patternScale": 8.0 })),
+        mesh("box", json!({ "color": [0.17, 0.14, 0.14], "roughness": 0.95, "pattern": "bricks", "patternColor": [0.085, 0.072, 0.078], "patternScale": 1.5 })),
     ]));
 
     // ---------------- pillars ----------------
@@ -394,6 +429,7 @@ fn tick(ctx) {
     ctx.set_rot(0.0, t * ctx.prop_num("spin", 1.2) + ph, 0.0);
 
     if ctx.dist_to("player") < ctx.prop_num("pickup", 1.25) {
+        ctx.burst_self(14, 3.2, 1.0, 0.80, 0.38);
         ctx.set_active(ctx.self_id(), false);
         ctx.emit("orb");
     }
@@ -418,6 +454,7 @@ fn tick(ctx) {
         ctx.st_set("unlocked", 1.0);
         ctx.set_emissive(0.10, 0.68, 0.95);
         ctx.emit("gate-open");
+        ctx.burst_self(24, 4.5, 0.30, 0.80, 1.0);
     }
     let pulse = 1.0 + 0.07 * (t * 3.2).sin();
     ctx.set_scale(base * pulse, base * pulse, base * pulse);
@@ -426,6 +463,7 @@ fn tick(ctx) {
     if ctx.dist_to("player") < radius {
         ctx.set_emissive(0.30, 1.0, 0.62);
         ctx.emit("win");
+        ctx.burst_self(36, 6.0, 0.40, 1.0, 0.70);
     }
 }
 "#;
@@ -488,4 +526,14 @@ Bring your own AI-generated model (Tripo / Meshy / Hyper3D / Blender export):
 aether inspect-model path/to/model.glb
 aether import-model . path/to/model.glb --name hero --id hero --scale 1.5 --collider static
 ```
+"#;
+
+const ANIME_DANCE_DOC: &str = r#"// anime_dance is a BUILT-IN native Rust behaviour (see src/native.rs, fn anime_tick).
+// The engine runs it directly on the simulation state; this file exists as documentation and
+// so the scene validates. Rename the module (e.g. to `my_dance`) to run a custom Rhai version.
+//
+// Loop (8 s): 0.0-2.0 idle sway | 2.0-3.3 wave | 3.3-4.6 360 spin | 4.6-5.9 jump | 5.9-8.0 sway
+// Always on: blink every 1.7 s, twin-tail pendulum lag, skirt flare, beat sparkles.
+fn tick(ctx) {
+}
 "#;

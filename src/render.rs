@@ -102,11 +102,23 @@ pub struct FrameUniform {
     pub point_col: [[f32; 4]; 8],
 }
 
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Pod, Zeroable)]
+pub struct ParticleRaw {
+    pub pos_size: [f32; 4],
+    pub color: [f32; 4],
+    pub extra: [f32; 4],
+}
+
 pub struct RenderData {
     pub instances: HashMap<String, Vec<InstanceRaw>>,
     pub shadow_instances: HashMap<String, Vec<InstanceRaw>>,
     /// Imported models used this frame, keyed by their `model:<path>` shape string.
     pub models: HashMap<String, Arc<Model>>,
+    /// Additive glow particles / shockwave rings.
+    pub particles: Vec<ParticleRaw>,
+    /// Screen flash rgb + strength.
+    pub flash: [f32; 4],
     pub uniform: FrameUniform,
 }
 
@@ -214,6 +226,10 @@ pub fn build_render(root: &Path, scene: &Scene, sim: &Sim, width: u32, height: u
         let pat_id = match mat.pattern.as_str() {
             "checker" => 1.0,
             "stripes" => 2.0,
+            "bricks" => 4.0,
+            "planks" => 5.0,
+            "grid" => 6.0,
+            "tiles" => 7.0,
             _ => 0.0,
         };
         let em = sim.emissive_override[i].unwrap_or(mat.emissive);
@@ -230,7 +246,22 @@ pub fn build_render(root: &Path, scene: &Scene, sim: &Sim, width: u32, height: u
         }
     }
 
-    RenderData { instances, shadow_instances, models, uniform }
+    let mut particles: Vec<ParticleRaw> = Vec::with_capacity(sim.particles.len());
+    for p in &sim.particles {
+        let frac = (p.life / p.max_life.max(1e-4)).clamp(0.0, 1.0);
+        let alpha = if p.kind == 1 { frac.powf(0.9) } else { frac.powf(1.3) };
+        if alpha < 0.01 {
+            continue;
+        }
+        let size = p.size + (p.size_end - p.size) * (1.0 - frac);
+        particles.push(ParticleRaw {
+            pos_size: [p.pos[0], p.pos[1], p.pos[2], size],
+            color: [p.color[0], p.color[1], p.color[2], alpha],
+            extra: [p.kind as f32, frac, 0.0, 0.0],
+        });
+    }
+
+    RenderData { instances, shadow_instances, models, particles, flash: sim.flash, uniform }
 }
 
 // ---------------------------------------------------------------------------
@@ -276,6 +307,7 @@ pub struct Gpu {
     shadow_pipeline: wgpu::RenderPipeline,
     sky_pipeline: wgpu::RenderPipeline,
     mesh_pipeline: wgpu::RenderPipeline,
+    particle_pipeline: wgpu::RenderPipeline,
     bright_pipeline: wgpu::RenderPipeline,
     blur_pipeline: wgpu::RenderPipeline,
     composite_pipeline: wgpu::RenderPipeline,
@@ -570,6 +602,59 @@ impl Gpu {
             multiview: None,
         });
 
+        // additive glow particles: camera-facing quads generated in the vertex shader
+        let particle_shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("particles"),
+            source: wgpu::ShaderSource::Wgsl(include_str!("shaders/particles.wgsl").into()),
+        });
+        let particle_pl = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: Some("particle_pl"),
+            bind_group_layouts: &[&frame_layout],
+            push_constant_ranges: &[],
+        });
+        let particle_instance_layout = wgpu::VertexBufferLayout {
+            array_stride: std::mem::size_of::<ParticleRaw>() as u64,
+            step_mode: wgpu::VertexStepMode::Instance,
+            attributes: &[
+                wgpu::VertexAttribute { format: wgpu::VertexFormat::Float32x4, offset: 0, shader_location: 0 },
+                wgpu::VertexAttribute { format: wgpu::VertexFormat::Float32x4, offset: 16, shader_location: 1 },
+                wgpu::VertexAttribute { format: wgpu::VertexFormat::Float32x4, offset: 32, shader_location: 2 },
+            ],
+        };
+        let particle_pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some("particle_pipeline"),
+            layout: Some(&particle_pl),
+            vertex: wgpu::VertexState {
+                module: &particle_shader,
+                entry_point: "vs_main",
+                compilation_options: Default::default(),
+                buffers: &[particle_instance_layout],
+            },
+            fragment: Some(wgpu::FragmentState {
+                module: &particle_shader,
+                entry_point: "fs_main",
+                compilation_options: Default::default(),
+                targets: &[Some(wgpu::ColorTargetState {
+                    format: wgpu::TextureFormat::Rgba16Float,
+                    blend: Some(wgpu::BlendState {
+                        color: wgpu::BlendComponent { src_factor: wgpu::BlendFactor::One, dst_factor: wgpu::BlendFactor::One, operation: wgpu::BlendOperation::Add },
+                        alpha: wgpu::BlendComponent { src_factor: wgpu::BlendFactor::One, dst_factor: wgpu::BlendFactor::One, operation: wgpu::BlendOperation::Add },
+                    }),
+                    write_mask: wgpu::ColorWrites::ALL,
+                })],
+            }),
+            primitive: wgpu::PrimitiveState { topology: wgpu::PrimitiveTopology::TriangleList, cull_mode: None, ..Default::default() },
+            depth_stencil: Some(wgpu::DepthStencilState {
+                format: wgpu::TextureFormat::Depth32Float,
+                depth_write_enabled: false,
+                depth_compare: wgpu::CompareFunction::Less,
+                stencil: wgpu::StencilState::default(),
+                bias: wgpu::DepthBiasState::default(),
+            }),
+            multisample: wgpu::MultisampleState { count: MSAA, mask: !0, alpha_to_coverage_enabled: false },
+            multiview: None,
+        });
+
         let sky_pl = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("sky_pl"),
             bind_group_layouts: &[&frame_layout],
@@ -710,6 +795,7 @@ impl Gpu {
             shadow_pipeline,
             sky_pipeline,
             mesh_pipeline,
+            particle_pipeline,
             bright_pipeline,
             blur_pipeline,
             composite_pipeline,
@@ -875,6 +961,10 @@ impl Gpu {
 
     fn upload_instances(&mut self, key: &str, list: &[InstanceRaw]) {
         let bytes: &[u8] = bytemuck::cast_slice(list);
+        self.upload_bytes(key, bytes);
+    }
+
+    fn upload_bytes(&mut self, key: &str, bytes: &[u8]) {
         let need = bytes.len() as u64;
         let cap = self.inst_cap.get(key).copied().unwrap_or(0);
         if cap < need {
@@ -902,7 +992,12 @@ impl Gpu {
         let exposure = data.uniform.render_params[0];
         let bloom = data.uniform.render_params[1];
         let vignette = data.uniform.render_params[2];
-        self.queue.write_buffer(&self.post.comp, 0, bytemuck::cast_slice(&[exposure, bloom * 0.5, bloom * 0.42, vignette]));
+        let f = data.flash;
+        self.queue.write_buffer(
+            &self.post.comp,
+            0,
+            bytemuck::cast_slice(&[exposure, bloom * 0.5, bloom * 0.42, vignette, f[0], f[1], f[2], f[3]]),
+        );
         self.queue.write_buffer(&self.frame_ubo, 0, bytemuck::bytes_of(&data.uniform));
 
         // upload imported model geometry + textures (lazy, cached by shape key)
@@ -949,6 +1044,10 @@ impl Gpu {
         skeys.sort();
         for k in &skeys {
             self.upload_instances(&format!("shadow:{k}"), &data.shadow_instances[k]);
+        }
+        if !data.particles.is_empty() {
+            let bytes: Vec<u8> = bytemuck::cast_slice(&data.particles).to_vec();
+            self.upload_bytes("particles", &bytes);
         }
 
         let mut enc = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("frame") });
@@ -1015,6 +1114,14 @@ impl Gpu {
                 pass.set_vertex_buffer(1, self.inst_bufs[k].slice(..));
                 pass.set_index_buffer(ib.slice(..), wgpu::IndexFormat::Uint32);
                 pass.draw_indexed(0..*count, 0, 0..list.len() as u32);
+            }
+            if !data.particles.is_empty() {
+                if let Some(pb) = self.inst_bufs.get("particles") {
+                    pass.set_pipeline(&self.particle_pipeline);
+                    pass.set_bind_group(0, &self.frame_bind, &[]);
+                    pass.set_vertex_buffer(0, pb.slice(..));
+                    pass.draw(0..6, 0..data.particles.len() as u32);
+                }
             }
         }
 

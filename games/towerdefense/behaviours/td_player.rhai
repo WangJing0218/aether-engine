@@ -29,6 +29,8 @@ fn tick(ctx) {
                         ctx.set_active(tower, true);
                         ctx.set_emissive_of(pad[3], 0.10, 0.11, 0.15);
                         ctx.emit("build");
+                        ctx.burst(pad[0], 1.0, pad[1], 16, 3.8, 1.0, 0.78, 0.32);
+                        ctx.ring(pad[0], 0.7, pad[1], 1.0, 0.78, 0.35, 2.6);
                         built = true;
                     }
                 }

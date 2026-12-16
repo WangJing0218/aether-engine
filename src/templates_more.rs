@@ -207,12 +207,12 @@ pub fn dungeon_scene() -> Value {
 
     // floor
     e.push(ent("floor", &["ground", "static"], [0.0, -0.5, 0.0], [0.0, 0.0, 0.0], [25.0, 1.0, 25.0], vec![
-        mesh("box", json!({ "color": [0.085, 0.080, 0.110], "roughness": 0.78, "metallic": 0.05, "pattern": "checker", "patternColor": [0.060, 0.056, 0.080], "patternScale": 13.0 })),
+        mesh("box", json!({ "color": [0.105, 0.098, 0.132], "roughness": 0.72, "metallic": 0.05, "pattern": "tiles", "patternColor": [0.042, 0.040, 0.060], "patternScale": 0.85 })),
         collider_box(),
         rb("static"),
     ]));
     // outer walls
-    let stone = json!({ "color": [0.16, 0.145, 0.18], "roughness": 0.86, "pattern": "checker", "patternColor": [0.105, 0.095, 0.125], "patternScale": 7.0 });
+    let stone = json!({ "color": [0.175, 0.158, 0.195], "roughness": 0.86, "pattern": "bricks", "patternColor": [0.068, 0.062, 0.085], "patternScale": 2.0 });
     let walls: [(&str, [f32; 3], [f32; 3]); 4] = [
         ("wall-n", [0.0, 1.4, -12.4], [25.4, 2.8, 0.8]),
         ("wall-s", [0.0, 1.4, 12.4], [25.4, 2.8, 0.8]),
@@ -230,7 +230,7 @@ pub fn dungeon_scene() -> Value {
     ];
     for (id, p, s) in low {
         e.push(ent(id, &["static", "wall"], p, [0.0, 0.0, 0.0], s, vec![
-            mesh("box", json!({ "color": [0.20, 0.17, 0.20], "roughness": 0.88, "pattern": "stripes", "patternColor": [0.13, 0.11, 0.14], "patternScale": 4.0 })),
+            mesh("box", json!({ "color": [0.21, 0.18, 0.21], "roughness": 0.88, "pattern": "bricks", "patternColor": [0.085, 0.072, 0.09], "patternScale": 2.6 })),
             collider_box(),
             rb("static"),
         ]));
@@ -287,7 +287,7 @@ pub fn dungeon_scene() -> Value {
                     "stars": 0.25
                 },
                 "ambient": { "sky": [0.060, 0.075, 0.175], "ground": [0.040, 0.032, 0.050], "intensity": 0.24 },
-                "fog": { "color": [0.014, 0.012, 0.030], "density": 0.026 },
+                "fog": { "color": [0.014, 0.012, 0.030], "density": 0.016 },
                 "sun": { "color": [0.32, 0.42, 0.80], "intensity": 0.24, "fromSky": true }
             },
             "render": { "exposure": 1.02, "bloom": 0.66, "vignette": 0.58, "fog": 1.0 },
@@ -313,6 +313,13 @@ fn tick(ctx) {
     let k = 1.0 + wob * 0.25;
     ctx.set_emissive(1.0, 0.52 * k.min(1.0), 0.16 * k);
     ctx.set_scale(0.7 * (0.9 + 0.12 * k), 0.7 * (0.9 + 0.12 * k), 0.7 * (0.9 + 0.12 * k));
+    // rising embers
+    let em = ctx.st_num("emb", 0.0) - ctx.dt();
+    if em <= 0.0 {
+        ctx.burst_self(1, 0.9, 1.0, 0.55, 0.22);
+        em = 0.24;
+    }
+    ctx.st_set("emb", em);
 }
 "#;
 
@@ -336,10 +343,10 @@ pub fn gallery_scene() -> Value {
     ]));
     // stone plaza
     e.push(ent("plaza", &[], [0.0, 0.03, 0.6], [0.0, 0.0, 0.0], [10.5, 0.08, 10.5], vec![
-        mesh("cylinder", json!({ "color": [0.37, 0.34, 0.31], "roughness": 0.8, "pattern": "checker", "patternColor": [0.30, 0.275, 0.25], "patternScale": 5.0 })),
+        mesh("cylinder", json!({ "color": [0.40, 0.37, 0.335], "roughness": 0.78, "pattern": "tiles", "patternColor": [0.235, 0.215, 0.195], "patternScale": 1.1 })),
     ]));
     // pedestals + imported models
-    let stone = json!({ "color": [0.46, 0.42, 0.38], "roughness": 0.8, "pattern": "checker", "patternColor": [0.36, 0.33, 0.30], "patternScale": 3.0 });
+    let stone = json!({ "color": [0.47, 0.43, 0.39], "roughness": 0.8, "pattern": "bricks", "patternColor": [0.28, 0.255, 0.235], "patternScale": 3.2 });
     let peds: [(&str, [f32; 3], [f32; 3]); 3] = [
         ("ped-robot", [0.0, 0.3, -1.6], [3.1, 0.6, 3.1]),
         ("ped-duck", [-3.4, 0.3, 0.9], [2.4, 0.6, 2.4]),
@@ -442,7 +449,7 @@ pub fn td_scene() -> Value {
         rb("static"),
     ]));
     // stone curbs around the board (also keep the hero inside)
-    let curb = json!({ "color": [0.33, 0.30, 0.275], "roughness": 0.82, "pattern": "checker", "patternColor": [0.25, 0.23, 0.21], "patternScale": 7.0 });
+    let curb = json!({ "color": [0.34, 0.31, 0.285], "roughness": 0.82, "pattern": "bricks", "patternColor": [0.20, 0.185, 0.17], "patternScale": 2.8 });
     let curbs: [(&str, [f32; 3], [f32; 3]); 4] = [
         ("curb-n", [0.0, 0.42, -11.35], [27.4, 0.84, 0.7]),
         ("curb-s", [0.0, 0.42, 11.35], [27.4, 0.84, 0.7]),
@@ -462,7 +469,7 @@ pub fn td_scene() -> Value {
         let cz = (z0 + z1) * 0.5;
         let (sx, sz) = if (x1 - x0).abs() > (z1 - z0).abs() { ((x1 - x0).abs() + 1.8, 1.8) } else { (1.8, (z1 - z0).abs() + 1.8) };
         e.push(ent(&format!("road-{k}"), &["road"], [cx, 0.03, cz], [0.0, 0.0, 0.0], [sx, 0.06, sz], vec![
-            mesh("box", json!({ "color": [0.40, 0.335, 0.235], "roughness": 0.86, "pattern": "checker", "patternColor": [0.345, 0.285, 0.20], "patternScale": 6.0 })),
+            mesh("box", json!({ "color": [0.40, 0.33, 0.225], "roughness": 0.86, "pattern": "bricks", "patternColor": [0.21, 0.165, 0.105], "patternScale": 2.2 })),
         ]));
     }
     // spawn rune at the road start
@@ -471,7 +478,7 @@ pub fn td_scene() -> Value {
     ]));
     // base crystal at the road end
     e.push(ent("base-pad", &[], [11.7, 0.1, 0.4], [0.0, 0.0, 0.0], [2.6, 0.2, 2.6], vec![
-        mesh("cylinder", json!({ "color": [0.27, 0.25, 0.24], "roughness": 0.8, "pattern": "checker", "patternColor": [0.21, 0.195, 0.19], "patternScale": 3.0 })),
+        mesh("cylinder", json!({ "color": [0.28, 0.26, 0.245], "roughness": 0.8, "pattern": "tiles", "patternColor": [0.185, 0.175, 0.165], "patternScale": 1.4 })),
     ]));
     e.push(ent("base", &["base"], [11.7, 1.15, 0.4], [0.0, 0.0, 0.0], [1.35, 2.2, 1.35], vec![
         mesh("octa", json!({ "color": [0.35, 0.75, 1.0], "roughness": 0.2, "metallic": 0.1, "emissive": [0.12, 0.62, 1.0], "emissiveIntensity": 2.5 })),
@@ -492,7 +499,7 @@ pub fn td_scene() -> Value {
             "transform": { "position": [*x, 1.30, *z], "rotation": [0.0, 0.0, 0.0], "scale": [1.0, 1.95, 1.0] },
             "components": [
                 mesh("octa", json!({ "color": [0.35, 0.72, 1.0], "roughness": 0.25, "metallic": 0.2, "emissive": [0.12, 0.52, 1.0], "emissiveIntensity": 2.3 })),
-                json!({ "type": "script", "module": "tower", "props": { "range": 5.8, "dmg": 13.0, "rate": 1.5 } }),
+                json!({ "type": "script", "module": "td_tower", "props": { "range": 5.8, "dmg": 13.0, "rate": 1.5 } }),
                 json!({ "type": "light", "color": [0.35, 0.65, 1.0], "intensity": 1.7, "range": 7.0 }),
             ]
         }));
@@ -507,7 +514,7 @@ pub fn td_scene() -> Value {
             "transform": { "position": [-11.8, 0.5, 0.0], "rotation": [0.0, 0.0, 0.0], "scale": [0.86, 0.86, 0.86] },
             "components": [
                 mesh("sphere", json!({ "color": [0.95, 0.22, 0.18], "roughness": 0.4, "emissive": [0.85, 0.10, 0.08], "emissiveIntensity": 1.2 })),
-                json!({ "type": "script", "module": "enemy", "props": { "speed": 1.75, "reward": 10.0 } }),
+                json!({ "type": "script", "module": "td_enemy", "props": { "speed": 1.75, "reward": 10.0 } }),
             ]
         }));
     }
@@ -525,10 +532,10 @@ pub fn td_scene() -> Value {
 
     // director + autoplay come before the player so injected inputs apply the same tick
     e.push(ent("director", &["director"], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [1.0, 1.0, 1.0], vec![
-        json!({ "type": "script", "module": "director", "props": {} }),
+        json!({ "type": "script", "module": "td_director", "props": {} }),
     ]));
     e.push(ent("autoplay", &["autoplay"], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [1.0, 1.0, 1.0], vec![
-        json!({ "type": "script", "module": "autoplay", "props": {} }),
+        json!({ "type": "script", "module": "td_autoplay", "props": {} }),
     ]));
 
     // hero: rolls around and builds towers on pads
@@ -536,7 +543,7 @@ pub fn td_scene() -> Value {
         mesh("sphere", json!({ "color": [1.0, 0.40, 0.22], "roughness": 0.30, "metallic": 0.05, "pattern": "stripes", "patternColor": [1.0, 0.70, 0.45], "patternScale": 3.0 })),
         json!({ "type": "collider", "shape": "sphere", "radius": 0.5 }),
         json!({ "type": "rigidbody", "kind": "dynamic", "radius": 0.5, "gravityScale": 1.0, "bounciness": 0.0 }),
-        json!({ "type": "script", "module": "player", "props": { "speed": 6.2, "jump": 9.4, "accel": 16.0, "cost": 20.0 } }),
+        json!({ "type": "script", "module": "td_player", "props": { "speed": 6.2, "jump": 9.4, "accel": 16.0, "cost": 20.0 } }),
     ]));
 
     json!({
@@ -594,6 +601,8 @@ fn tick(ctx) {
                         ctx.set_active(tower, true);
                         ctx.set_emissive_of(pad[3], 0.10, 0.11, 0.15);
                         ctx.emit("build");
+                        ctx.burst(pad[0], 1.0, pad[1], 16, 3.8, 1.0, 0.78, 0.32);
+                        ctx.ring(pad[0], 0.7, pad[1], 1.0, 0.78, 0.35, 2.6);
                         built = true;
                     }
                 }
@@ -631,6 +640,8 @@ fn tick(ctx) {
     let path = [[-11.8, 0.0], [-6.5, 0.0], [-6.5, -6.0], [-0.5, -6.0], [-0.5, 6.0], [5.0, 6.0], [5.0, -5.5], [9.6, -5.5], [9.6, 0.4], [11.2, 0.4]];
     let hp = ctx.gnum("hp:" + id, 0.0);
     if hp <= 0.0 {
+        ctx.burst_self(12, 3.8, 1.0, 0.46, 0.26);
+        ctx.ring_self(1.0, 0.45, 0.25, 1.5);
         ctx.set_active(id, false);
         ctx.gadd("alive", -1.0);
         ctx.gadd("kills", 1.0);
@@ -640,6 +651,7 @@ fn tick(ctx) {
     }
     let wpi = ctx.to_i(ctx.st_num("wp", 1.0));
     if wpi >= path.len() {
+        ctx.burst_self(12, 3.0, 0.45, 0.72, 1.0);
         ctx.set_active(id, false);
         ctx.gadd("alive", -1.0);
         ctx.gadd("lives", -1.0);
@@ -702,6 +714,8 @@ fn tick(ctx) {
         cd = 1.0 / rate;
         ctx.set_emissive(0.80, 0.96, 1.0);
         ctx.emit("shot");
+        ctx.burst_self(3, 2.2, 0.55, 0.86, 1.0);
+        ctx.ring_self(0.50, 0.82, 1.0, 0.9);
     } else if cd <= 0.0 {
         ctx.set_emissive(0.12, 0.52, 1.0);
     }
@@ -741,6 +755,9 @@ fn tick(ctx) {
         if ctx.st_num("won", 0.0) < 0.5 {
             ctx.st_set("won", 1.0);
             ctx.emit("win");
+            ctx.ring(0.0, 1.0, 0.0, 0.5, 0.9, 1.0, 8.0);
+            ctx.burst(0.0, 1.2, 0.0, 40, 6.5, 1.0, 0.85, 0.45);
+            ctx.flash(1.0, 0.90, 0.65, 0.35);
         }
         return;
     }
@@ -824,14 +841,876 @@ Classic 3/4 top-down tower defense built with Aether Engine.
 
 - Walk the hero with WASD / arrows, press **Space** on a glowing pad to raise a tower (costs 20 gold).
 - Survive 5 waves (30 enemies). Kills give 10 gold; each leaked enemy costs one life (10 lives).
-- `behaviours/director.rhai` runs the waves through the shared blackboard (`ctx.gset/gnum/gadd`).
-- `behaviours/enemy.rhai` walks pooled enemies along the waypoints; `behaviours/tower.rhai` auto-fires.
-- `behaviours/autoplay.rhai` is a built-in bot: `aether bot .` or MCP `critic_play` uses it to verify the game.
+- `behaviours/td_director.rhai` runs the waves through the shared blackboard (`ctx.gset/gnum/gadd`).
+- `behaviours/td_enemy.rhai` walks pooled enemies along the waypoints; `behaviours/td_tower.rhai` auto-fires.
+- `behaviours/td_autoplay.rhai` is a built-in bot: `aether bot .` or MCP `critic_play` uses it to verify the game.
+- Built-in modules run as native Rust code (`src/native.rs`); rename a module to run it through Rhai instead.
 
 ```
 aether validate .
 aether bot .
 aether shot . --out shot.png --ticks 0
+aether run .
+```
+"#;
+
+
+// ===========================================================================
+// BREAKOUT — "Prism Breaker": fixed front camera, paddle + ball + 24 bricks.
+// Ball physics and brick collision are script-driven (no rigidbody needed).
+// ===========================================================================
+
+pub fn breakout_scene() -> Value {
+    let mut e: Vec<Value> = vec![];
+
+    e.push(ent("camera", &["camera"], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [1.0, 1.0, 1.0], vec![json!({
+        "type": "camera", "kind": "fixed",
+        "position": [0.0, 5.3, 15.6], "lookAt": [0.0, 5.2, 0.0], "fov": 44.0
+    })]));
+
+    // dark grid backdrop behind the play field
+    e.push(ent("backdrop", &[], [0.0, 5.2, -2.6], [0.0, 0.0, 0.0], [14.6, 12.4, 0.4], vec![
+        mesh("box", json!({ "color": [0.014, 0.018, 0.050], "roughness": 0.55, "pattern": "grid", "patternColor": [0.10, 0.20, 0.56], "patternScale": 1.0, "emissive": [0.030, 0.045, 0.120], "emissiveIntensity": 1.0 })),
+    ]));
+    // starfield dots on the backdrop
+    for i in 0..20usize {
+        let sx = ((i * 53 + 17) % 120) as f32 / 10.0 - 6.0;
+        let sy = ((i * 89 + 41) % 104) as f32 / 10.0 + 0.4;
+        let ss = 0.05 + ((i * 7) % 5) as f32 * 0.012;
+        e.push(ent(&format!("star-{i}"), &[], [sx, sy, -2.25], [0.0, 0.0, 0.0], [ss, ss, ss], vec![
+            mesh("sphere", json!({ "color": [0.75, 0.82, 1.0], "roughness": 0.4, "castShadow": false, "emissive": [0.62, 0.72, 1.0], "emissiveIntensity": 1.6 })),
+        ]));
+    }
+    // neon frame
+    let frame: [(&str, [f32; 3], [f32; 3], [f32; 3]); 4] = [
+        ("frame-l", [-6.62, 5.2, 0.15], [0.15, 11.6, 0.15], [0.10, 0.75, 1.0]),
+        ("frame-r", [6.62, 5.2, 0.15], [0.15, 11.6, 0.15], [1.0, 0.18, 0.72]),
+        ("frame-t", [0.0, 10.92, 0.15], [13.4, 0.15, 0.15], [0.62, 0.35, 1.0]),
+        ("frame-b", [0.0, -1.05, 0.15], [13.4, 0.12, 0.15], [0.10, 0.55, 0.85]),
+    ];
+    for (id, p, sc, col) in frame {
+        e.push(ent(id, &[], p, [0.0, 0.0, 0.0], sc, vec![
+            mesh("box", json!({ "color": col, "roughness": 0.3, "emissive": col, "emissiveIntensity": 2.2 })),
+        ]));
+    }
+
+    // bricks: 4 rows x 6 columns, one colour per row
+    let row_col: [[f32; 3]; 4] = [[1.0, 0.10, 0.52], [0.04, 0.62, 1.0], [1.0, 0.46, 0.08], [0.46, 0.24, 1.0]];
+    let row_int: [f32; 4] = [0.95, 0.95, 0.95, 0.95];
+    for r in 0..4usize {
+        for c in 0..6usize {
+            let x = -4.55 + c as f32 * 1.82;
+            let y = 9.25 - r as f32 * 0.86;
+            let col = row_col[r];
+            e.push(ent(&format!("brick-{r}-{c}"), &["brick"], [x, y, 0.0], [0.0, 0.0, 0.0], [1.7, 0.6, 0.55], vec![
+                mesh("box", json!({ "color": col, "roughness": 0.35, "emissive": col, "emissiveIntensity": row_int[r] })),
+            ]));
+        }
+    }
+
+    // autoplay runs first so its paddle input applies in the same tick
+    e.push(ent("autoplay", &["autoplay"], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [1.0, 1.0, 1.0], vec![
+        json!({ "type": "script", "module": "brk_autoplay", "props": {} }),
+    ]));
+    // paddle
+    e.push(ent("paddle", &["paddle"], [0.0, 0.9, 0.0], [0.0, 0.0, 0.0], [2.84, 0.42, 0.7], vec![
+        mesh("box", json!({ "color": [0.20, 0.80, 1.0], "roughness": 0.3, "emissive": [0.12, 0.70, 1.0], "emissiveIntensity": 1.9 })),
+        json!({ "type": "script", "module": "brk_paddle", "props": { "speed": 11.5, "half": 4.55 } }),
+    ]));
+    // ball
+    e.push(ent("ball", &["ball", "player"], [0.0, 2.2, 0.0], [0.0, 0.0, 0.0], [0.48, 0.48, 0.48], vec![
+        mesh("sphere", json!({ "color": [1.0, 0.92, 0.70], "roughness": 0.25, "emissive": [1.0, 0.84, 0.52], "emissiveIntensity": 2.2 })),
+        json!({ "type": "script", "module": "brk_ball", "props": {} }),
+        json!({ "type": "light", "color": [1.0, 0.80, 0.45], "intensity": 1.6, "range": 7.0 }),
+    ]));
+
+    json!({
+        "meta": {
+            "environment": {
+                "sky": {
+                    "top": [0.008, 0.010, 0.030],
+                    "horizon": [0.030, 0.020, 0.080],
+                    "bottom": [0.010, 0.010, 0.020],
+                    "sunDir": [0.20, 0.60, -0.60],
+                    "sunColor": [0.30, 0.35, 0.80],
+                    "sunSize": 0.02,
+                    "glow": 0.15,
+                    "stars": 0.4
+                },
+                "ambient": { "sky": [0.08, 0.10, 0.22], "ground": [0.04, 0.04, 0.08], "intensity": 0.40 },
+                "fog": { "color": [0.020, 0.020, 0.050], "density": 0.010 },
+                "sun": { "color": [0.40, 0.45, 0.80], "intensity": 0.40, "fromSky": true }
+            },
+            "render": { "exposure": 1.0, "bloom": 0.55, "vignette": 0.50, "fog": 1.0 },
+            "gravity": 22.0
+        },
+        "entities": e
+    })
+}
+
+pub const BREAKOUT_PADDLE: &str = r#"// Paddle: follows left/right input, clamped to the play field.
+fn tick(ctx) {
+    let speed = ctx.prop_num("speed", 11.5);
+    let half = ctx.prop_num("half", 4.55);
+    let x = ctx.pos_x() + ctx.input_axis("left", "right") * speed * ctx.dt();
+    if x > half { x = half; }
+    if x < -half { x = -half; }
+    ctx.set_pos(x, 0.9, 0.0);
+    ctx.set_emissive(0.12, 0.70, 1.0);
+}
+"#;
+
+pub const BREAKOUT_BALL: &str = r#"// Ball: script-driven physics. Bounces off the walls, the paddle and bricks;
+// loses a life when it falls below the paddle; wins when every brick is gone.
+fn start(ctx) {
+    ctx.st_set("vx", 4.9);
+    ctx.st_set("vy", 7.8);
+    ctx.st_set("speed", 9.2);
+    ctx.st_set("done", 0.0);
+    let n = 0.0;
+    for id in ctx.find_all("brick") {
+        if ctx.active(id) { n = n + 1.0; }
+    }
+    ctx.gset("bricks_left", n);
+    ctx.gset("lives", 3.0);
+    ctx.gset("score", 0.0);
+}
+
+fn tick(ctx) {
+    if ctx.st_num("done", 0.0) > 0.5 { return; }
+    let dt = ctx.dt();
+    let r = 0.24;
+    let x = ctx.pos_x();
+    let y = ctx.pos_y();
+    let vx = ctx.st_num("vx", 4.9);
+    let vy = ctx.st_num("vy", 7.8);
+    let speed = ctx.st_num("speed", 9.2);
+
+    x = x + vx * dt;
+    y = y + vy * dt;
+
+    // walls
+    if x > 5.72 { x = 5.72; vx = -abs(vx); }
+    if x < -5.72 { x = -5.72; vx = abs(vx); }
+    if y > 10.02 { y = 10.02; vy = -abs(vy); }
+
+    // paddle
+    let px = ctx.pos_of_x("paddle");
+    let py = 0.9;
+    let near = abs(x - px) < 1.42 + r;
+    if vy < 0.0 && near && y - r < py + 0.22 && y > py - 0.1 {
+        let off = (x - px) / 1.42;
+        if off > 1.0 { off = 1.0; }
+        if off < -1.0 { off = -1.0; }
+        let ang = off * 1.02;
+        speed = speed * 1.012;
+        if speed > 13.5 { speed = 13.5; }
+        vx = speed * sin(ang);
+        vy = speed * cos(ang);
+        y = py + 0.22 + r;
+        ctx.emit("bounce");
+        ctx.burst(px, 1.3, 0.3, 6, 2.2, 0.25, 0.80, 1.0);
+        ctx.ring(px, 1.05, 0.3, 0.25, 0.80, 1.0, 1.3);
+    }
+
+    // bricks: circle vs AABB, resolve along the shallower axis
+    let hit = false;
+    for id in ctx.find_all("brick") {
+        if !hit && ctx.active(id) {
+            let bx = ctx.pos_of_x(id);
+            let by = ctx.pos_of_y(id);
+            let dx = 0.85 + r - abs(x - bx);
+            let dy = 0.30 + r - abs(y - by);
+            if dx > 0.0 && dy > 0.0 {
+                if dx < dy {
+                    vx = -vx;
+                    if x < bx { x = bx - 0.85 - r; } else { x = bx + 0.85 + r; }
+                } else {
+                    vy = -vy;
+                    if y < by { y = by - 0.30 - r; } else { y = by + 0.30 + r; }
+                }
+                ctx.set_active(id, false);
+                ctx.gadd("bricks_left", -1.0);
+                ctx.gadd("score", 10.0);
+                ctx.emit("brick");
+                ctx.burst(bx, by, 0.35, 12, 4.8, 1.0, 0.86, 0.58);
+                ctx.ring(bx, by, 0.35, 1.0, 0.80, 0.45, 1.5);
+                ctx.flash(1.0, 0.85, 0.55, 0.10);
+                hit = true;
+            }
+        }
+    }
+
+    // fell below the paddle
+    if y < -1.6 {
+        let lives = ctx.gadd("lives", -1.0);
+        ctx.emit("miss");
+        ctx.burst(x, -0.5, 0.35, 16, 3.6, 1.0, 0.28, 0.26);
+        ctx.flash(1.0, 0.20, 0.18, 0.30);
+        if lives <= 0.0 {
+            ctx.emit("lose");
+            ctx.st_set("done", 1.0);
+            return;
+        }
+        x = 0.0;
+        y = 2.2;
+        vx = 4.2;
+        vy = 7.8;
+        speed = 9.2;
+    }
+
+    if ctx.gnum("bricks_left", 1.0) <= 0.0 {
+        ctx.st_set("done", 1.0);
+        ctx.emit("win");
+        ctx.burst(0.0, 5.2, 0.4, 48, 7.5, 1.0, 0.82, 0.40);
+        ctx.ring(0.0, 5.2, 0.4, 1.0, 0.85, 0.5, 7.0);
+        ctx.flash(1.0, 0.90, 0.65, 0.45);
+        return;
+    }
+
+    ctx.set_pos(x, y, 0.0);
+    ctx.burst_self(1, 0.35, 1.0, 0.80, 0.42);
+    ctx.set_rot(0.0, 0.0, ctx.time() * 3.0);
+    ctx.st_set("vx", vx);
+    ctx.st_set("vy", vy);
+    ctx.st_set("speed", speed);
+}
+"#;
+
+pub const BREAKOUT_AUTOPLAY: &str = r#"// Autoplay: keeps the paddle under the ball with a small oscillating aim offset
+// so returns fan out and sweep every column of bricks.
+fn tick(ctx) {
+    let bx = ctx.pos_of_x("ball");
+    let px = ctx.pos_of_x("paddle");
+    let aim = 0.46 * sin(ctx.time() * 1.15);
+    let target = bx - aim;
+    ctx.press("right", target > px + 0.12);
+    ctx.press("left", target < px - 0.12);
+}
+"#;
+
+pub const BREAKOUT_README: &str = r#"# Prism Breaker (breakout)
+
+Fixed front-view arcade brick breaker built with Aether Engine.
+
+- Move the paddle with A / D or the arrow keys; keep the ball in play and clear all 24 bricks.
+- 3 lives. The ball speeds up slightly with every paddle hit.
+- `behaviours/brk_ball.rhai` owns the whole ball simulation (walls, paddle, bricks) and drives the shared
+  blackboard (`bricks_left`, `lives`, `score`).
+- `behaviours/brk_autoplay.rhai` lets `aether bot .` / MCP `critic_play` play the game automatically.
+
+```
+aether validate .
+aether bot .
+aether run .
+```
+"#;
+
+// ===========================================================================
+// FLAPPY — "Sky Flap": side view, one-button flap through 10 pipe gaps.
+// ===========================================================================
+
+pub fn flappy_scene() -> Value {
+    let mut e: Vec<Value> = vec![];
+
+    e.push(ent("camera", &["camera"], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [1.0, 1.0, 1.0], vec![json!({
+        "type": "camera", "kind": "fixed",
+        "position": [0.0, 4.6, 15.0], "lookAt": [0.0, 4.6, 0.0], "fov": 40.0
+    })]));
+
+    // ground: grass strip on top of soil
+    e.push(ent("ground-soil", &[], [0.0, -0.80, 0.0], [0.0, 0.0, 0.0], [44.0, 1.6, 5.0], vec![
+        mesh("box", json!({ "color": [0.24, 0.17, 0.11], "roughness": 0.95 })),
+    ]));
+    e.push(ent("ground-grass", &[], [0.0, 0.03, 0.0], [0.0, 0.0, 0.0], [44.0, 0.14, 5.0], vec![
+        mesh("box", json!({ "color": [0.16, 0.42, 0.20], "roughness": 0.88, "pattern": "checker", "patternColor": [0.125, 0.34, 0.16], "patternScale": 60.0 })),
+    ]));
+    let hills: [(&str, [f32; 3], [f32; 3], [f32; 3]); 4] = [
+        ("hill-0", [-15.0, -1.7, -23.0], [18.0, 5.4, 8.0], [0.34, 0.53, 0.53]),
+        ("hill-1", [2.0, -2.0, -24.0], [22.0, 6.2, 9.0], [0.31, 0.50, 0.51]),
+        ("hill-2", [17.0, -1.6, -25.0], [16.0, 4.8, 8.0], [0.35, 0.54, 0.54]),
+        ("hill-3", [-28.0, -1.8, -24.0], [15.0, 4.6, 8.0], [0.33, 0.52, 0.52]),
+    ];
+    for (id, p, sc, col) in hills {
+        e.push(ent(id, &[], p, [0.0, 0.0, 0.0], sc, vec![
+            mesh("sphere", json!({ "color": col, "roughness": 1.0, "castShadow": false })),
+        ]));
+    }
+    // puffy clouds: 4 clusters of 3 overlapping soft-white puffs
+    let cloud_mat = json!({ "color": [0.97, 0.98, 1.0], "roughness": 1.0, "castShadow": false, "emissive": [0.55, 0.58, 0.64], "emissiveIntensity": 1.0 });
+    let clouds: [(&str, [f32; 3], [f32; 3], [f32; 3], [f32; 3]); 12] = [
+        ("cloud-0a", [-8.4, 8.5, -7.0], [4.4, 1.9, 1.8], [0.0, 0.0, 0.0], [1.0, 1.0, 1.0]),
+        ("cloud-0b", [-7.0, 9.0, -7.1], [3.2, 2.4, 1.8], [0.0, 0.0, 0.0], [1.0, 1.0, 1.0]),
+        ("cloud-0c", [-5.6, 8.4, -7.0], [3.4, 1.6, 1.7], [0.0, 0.0, 0.0], [1.0, 1.0, 1.0]),
+        ("cloud-1a", [1.6, 9.2, -8.0], [5.0, 2.0, 1.9], [0.0, 0.0, 0.0], [1.0, 1.0, 1.0]),
+        ("cloud-1b", [3.2, 9.8, -8.1], [3.6, 2.6, 1.9], [0.0, 0.0, 0.0], [1.0, 1.0, 1.0]),
+        ("cloud-1c", [4.8, 9.1, -8.0], [3.8, 1.8, 1.8], [0.0, 0.0, 0.0], [1.0, 1.0, 1.0]),
+        ("cloud-2a", [9.4, 7.6, -6.5], [3.8, 1.6, 1.6], [0.0, 0.0, 0.0], [1.0, 1.0, 1.0]),
+        ("cloud-2b", [10.8, 8.1, -6.6], [2.8, 2.1, 1.6], [0.0, 0.0, 0.0], [1.0, 1.0, 1.0]),
+        ("cloud-2c", [12.0, 7.5, -6.5], [3.0, 1.5, 1.5], [0.0, 0.0, 0.0], [1.0, 1.0, 1.0]),
+        ("cloud-3a", [-3.4, 6.4, -9.0], [4.2, 1.5, 1.6], [0.0, 0.0, 0.0], [1.0, 1.0, 1.0]),
+        ("cloud-3b", [-2.0, 6.8, -9.1], [3.0, 2.0, 1.6], [0.0, 0.0, 0.0], [1.0, 1.0, 1.0]),
+        ("cloud-3c", [-0.6, 6.3, -9.0], [3.2, 1.4, 1.5], [0.0, 0.0, 0.0], [1.0, 1.0, 1.0]),
+    ];
+    for (id, p, sc, rot, _tint) in clouds {
+        e.push(ent(id, &["cloud"], p, rot, sc, vec![
+            mesh("sphere", cloud_mat.clone()),
+            json!({ "type": "script", "module": "float", "props": { "amp": 0.16, "speed": 0.45, "spin": 0.0 } }),
+        ]));
+    }
+
+    // director sets the initial gaps; autoplay runs before the bird
+    e.push(ent("director", &["director"], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [1.0, 1.0, 1.0], vec![
+        json!({ "type": "script", "module": "flap_director", "props": {} }),
+    ]));
+    e.push(ent("autoplay", &["autoplay"], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [1.0, 1.0, 1.0], vec![
+        json!({ "type": "script", "module": "flap_autoplay", "props": {} }),
+    ]));
+
+    // bird
+    e.push(ent("bird", &["bird", "player"], [-4.5, 5.2, 0.0], [0.0, 0.0, 0.0], [0.74, 0.74, 0.74], vec![
+        mesh("sphere", json!({ "color": [1.0, 0.72, 0.18], "roughness": 0.3, "emissive": [0.9, 0.55, 0.10], "emissiveIntensity": 0.9, "pattern": "stripes", "patternColor": [1.0, 0.86, 0.45], "patternScale": 3.0 })),
+        json!({ "type": "script", "module": "flap_bird", "props": { "gravity": 19.0, "flap": 5.4, "goal": 10.0 } }),
+        json!({ "type": "light", "color": [1.0, 0.78, 0.35], "intensity": 1.2, "range": 6.0 }),
+    ]));
+
+    // pipe pairs: bottom first (it rolls the gap on wrap), then top
+    let pipe_mat = json!({ "color": [0.12, 0.58, 0.24], "roughness": 0.5, "pattern": "checker", "patternColor": [0.085, 0.45, 0.17], "patternScale": 5.0, "emissive": [0.03, 0.16, 0.05], "emissiveIntensity": 0.4 });
+    let rim_mat = json!({ "color": [0.22, 0.74, 0.34], "roughness": 0.42, "emissive": [0.06, 0.30, 0.10], "emissiveIntensity": 0.9 });
+    for k in 0..5usize {
+        let x0 = 6.0 + k as f32 * 5.2;
+        e.push(ent(&format!("pipe-b-{k}"), &["pipe"], [x0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.95, 4.6, 0.95], vec![
+            mesh("box", pipe_mat.clone()),
+            json!({ "type": "script", "module": "flap_pipe", "props": { "k": k as f32, "role": "bottom", "speed": 3.3 } }),
+        ]));
+        e.push(ent(&format!("pipe-t-{k}"), &["pipe"], [x0, 8.0, 0.0], [0.0, 0.0, 0.0], [0.95, 4.6, 0.95], vec![
+            mesh("box", pipe_mat.clone()),
+            json!({ "type": "script", "module": "flap_pipe", "props": { "k": k as f32, "role": "top", "speed": 3.3 } }),
+        ]));
+        e.push(ent(&format!("rim-b-{k}"), &["pipe"], [x0, 2.0, 0.0], [0.0, 0.0, 0.0], [1.22, 0.34, 1.22], vec![
+            mesh("box", rim_mat.clone()),
+            json!({ "type": "script", "module": "flap_pipe", "props": { "k": k as f32, "role": "cap-b", "speed": 3.3 } }),
+        ]));
+        e.push(ent(&format!("rim-t-{k}"), &["pipe"], [x0, 7.0, 0.0], [0.0, 0.0, 0.0], [1.22, 0.34, 1.22], vec![
+            mesh("box", rim_mat.clone()),
+            json!({ "type": "script", "module": "flap_pipe", "props": { "k": k as f32, "role": "cap-t", "speed": 3.3 } }),
+        ]));
+    }
+
+    json!({
+        "meta": {
+            "environment": {
+                "sky": {
+                    "top": [0.040, 0.140, 0.470],
+                    "horizon": [0.52, 0.70, 0.90],
+                    "bottom": [0.30, 0.45, 0.60],
+                    "sunDir": [0.24, 0.27, -0.93],
+                    "sunColor": [1.0, 0.90, 0.68],
+                    "sunSize": 0.048,
+                    "glow": 0.9,
+                    "stars": 0.0
+                },
+                "ambient": { "sky": [0.40, 0.52, 0.75], "ground": [0.25, 0.25, 0.20], "intensity": 0.62 },
+                "fog": { "color": [0.56, 0.70, 0.88], "density": 0.0105 },
+                "sun": { "color": [1.0, 0.90, 0.72], "intensity": 3.2, "fromSky": true }
+            },
+            "render": { "exposure": 0.92, "bloom": 0.38, "vignette": 0.35, "fog": 1.0 },
+            "gravity": 22.0
+        },
+        "entities": e
+    })
+}
+
+pub const FLAPPY_DIRECTOR: &str = r#"// Sets the initial gap centres for the 5 pipe pairs (each gap is in the "gap:<k>" global).
+fn start(ctx) {
+    let gaps = [4.3, 5.4, 3.5, 5.9, 4.6];
+    for k in 0..5 {
+        ctx.gset(ctx.id_of("gap:", k), gaps[k]);
+        ctx.gset(ctx.id_of("scored:", k), 0.0);
+    }
+    ctx.gset("score", 0.0);
+}
+"#;
+
+pub const FLAPPY_BIRD: &str = r#"// Bird: gravity + flap on jump, collides with pipes, scores when passing them, wins at `goal`.
+fn start(ctx) {
+    ctx.st_set("vy", 0.0);
+    ctx.st_set("done", 0.0);
+    ctx.gset("score", 0.0);
+    for k in 0..5 {
+        ctx.gset(ctx.id_of("scored:", k), 0.0);
+    }
+}
+
+fn tick(ctx) {
+    if ctx.st_num("done", 0.0) > 0.5 { return; }
+    let dt = ctx.dt();
+    let g = ctx.prop_num("gravity", 19.0);
+    let flap_v = ctx.prop_num("flap", 5.4);
+    let x = ctx.pos_x();
+    let y = ctx.pos_y();
+    let vy = ctx.st_num("vy", 0.0) - g * dt;
+    if ctx.input("jump") && vy <= 0.6 {
+        vy = flap_v;
+        ctx.emit("flap");
+        ctx.burst_self(4, 1.5, 1.0, 0.95, 0.72);
+    }
+    let ny = y + vy * dt;
+    if ny > 9.2 {
+        ny = 9.2;
+        if vy > 0.0 { vy = 0.0; }
+    }
+    if ny < 0.35 {
+        ctx.emit("lose");
+        ctx.st_set("done", 1.0);
+        ctx.burst_self(16, 3.2, 1.0, 0.32, 0.26);
+        return;
+    }
+
+    let r = 0.32;
+    let half_gap = 1.0;
+    for k in 0..5 {
+        let px = ctx.pos_of_x(ctx.id_of("pipe-b-", k));
+        let gap = ctx.gnum(ctx.id_of("gap:", k), 4.0);
+        if abs(x - px) < 0.45 + r {
+            if ny > gap + half_gap - r || ny < gap - half_gap + r {
+                ctx.emit("lose");
+                ctx.st_set("done", 1.0);
+                ctx.burst_self(16, 3.2, 1.0, 0.32, 0.26);
+                return;
+            }
+        }
+        let sid = ctx.id_of("scored:", k);
+        if px < x && ctx.gnum(sid, 0.0) < 0.5 {
+            ctx.gset(sid, 1.0);
+            let s = ctx.gadd("score", 1.0);
+            ctx.emit("pass");
+            ctx.burst_self(8, 2.6, 0.55, 0.95, 0.60);
+            ctx.ring_self(0.55, 0.95, 0.62, 1.6);
+            if s >= ctx.prop_num("goal", 10.0) {
+                ctx.emit("win");
+                ctx.st_set("done", 1.0);
+                ctx.burst_self(40, 6.5, 1.0, 0.84, 0.38);
+                ctx.ring_self(1.0, 0.86, 0.45, 5.0);
+                ctx.flash(1.0, 0.92, 0.7, 0.35);
+                return;
+            }
+        }
+    }
+
+    ctx.set_pos(x, ny, 0.0);
+    ctx.trail(1.0, 0.80, 0.40, 0.26);
+    ctx.st_set("vy", vy);
+    let tilt = -vy * 0.055;
+    if tilt > 0.5 { tilt = 0.5; }
+    if tilt < -0.7 { tilt = -0.7; }
+    ctx.set_rot(0.0, 0.0, tilt);
+}
+"#;
+
+pub const FLAPPY_PIPE: &str = r#"// One half of a pipe pair. The bottom half scrolls the pair, rolls a new gap on wrap and
+// resets its score flag; the top half mirrors the gap above the bottom pipe.
+fn tick(ctx) {
+    let dt = ctx.dt();
+    let k = ctx.to_i(ctx.prop_num("k", 0.0));
+    let speed = ctx.prop_num("speed", 3.3);
+    let role = ctx.prop_str("role", "bottom");
+    let x = ctx.pos_x() - speed * dt;
+    if x < -9.6 {
+        x = x + 26.0;
+        if role == "bottom" {
+            let gap = 2.5 + ctx.rand() * 3.6;
+            ctx.gset(ctx.id_of("gap:", k), gap);
+            ctx.gset(ctx.id_of("scored:", k), 0.0);
+        }
+    }
+    let gap = ctx.gnum(ctx.id_of("gap:", k), 4.0);
+    if role == "bottom" {
+        ctx.set_pos(x, gap - 1.0 - 2.3, 0.0);
+    } else if role == "top" {
+        ctx.set_pos(x, gap + 1.0 + 2.3, 0.0);
+    } else if role == "cap-b" {
+        ctx.set_pos(x, gap - 1.0 - 0.17, 0.0);
+    } else {
+        ctx.set_pos(x, gap + 1.0 + 0.17, 0.0);
+    }
+}
+"#;
+
+pub const FLAPPY_AUTOPLAY: &str = r#"// Autoplay: flap to hold the bird just below the centre of the next gap.
+fn tick(ctx) {
+    let bx = ctx.pos_of_x("bird");
+    let by = ctx.pos_of_y("bird");
+    let best = 999.0;
+    let gap = 4.0;
+    for k in 0..5 {
+        let px = ctx.pos_of_x(ctx.id_of("pipe-b-", k));
+        if px > bx - 1.05 {
+            let d = px - bx;
+            if d < best {
+                best = d;
+                gap = ctx.gnum(ctx.id_of("gap:", k), 4.0);
+            }
+        }
+    }
+    ctx.press("jump", by < gap - 0.30);
+}
+"#;
+
+pub const FLAPPY_README: &str = r#"# Sky Flap (flappy)
+
+Side-view one-button flyer built with Aether Engine.
+
+- Press Space (or any jump action) to flap. Fly through 10 pipe gaps to win.
+- 5 pooled pipe pairs scroll left and wrap around; each wrap rolls a new deterministic gap
+  (`ctx.rand()` draws from the simulation PRNG, so runs are reproducible).
+- `behaviours/flap_bird.rhai` handles gravity, flapping, pipe collision and scoring through the
+  shared blackboard (`gap:<k>`, `scored:<k>`, `score`).
+- `behaviours/flap_autoplay.rhai` lets `aether bot .` / MCP `critic_play` play the game automatically.
+
+```
+aether validate .
+aether bot .
+aether run .
+```
+"#;
+
+
+// ===========================================================================
+// PHYSICS SANDBOX — "Chain Reaction": crates, bouncy balls, bumpers, shockwave
+// landings, explosions, raycast-free but contact-driven VFX. Shows the rigid
+// body step: gravity, damping, restitution, friction, momentum exchange.
+// ===========================================================================
+
+pub fn physics_scene() -> Value {
+    let mut e: Vec<Value> = vec![];
+
+    e.push(ent("camera", &["camera"], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [1.0, 1.0, 1.0], vec![json!({
+        "type": "camera", "kind": "orbit", "target": "player",
+        "distance": 13.5, "yaw": 0.55, "pitch": 0.46, "fov": 52.0, "sway": 0.08, "smoothing": 4.5
+    })]));
+
+    // arena floor: dark lab tiles
+    e.push(ent("floor", &["ground", "static"], [0.0, -0.5, 0.0], [0.0, 0.0, 0.0], [17.0, 1.0, 17.0], vec![
+        mesh("box", json!({ "color": [0.17, 0.18, 0.24], "roughness": 0.42, "metallic": 0.25, "pattern": "tiles", "patternColor": [0.055, 0.06, 0.09], "patternScale": 0.85 })),
+        collider_box(),
+        rb("static"),
+    ]));
+    // walls
+    let wall_mat = json!({ "color": [0.23, 0.21, 0.27], "roughness": 0.75, "pattern": "bricks", "patternColor": [0.085, 0.075, 0.11], "patternScale": 1.8 });
+    let walls: [(&str, [f32; 3], [f32; 3]); 4] = [
+        ("wall-n", [0.0, 0.65, -8.65], [17.8, 1.3, 0.6]),
+        ("wall-s", [0.0, 0.65, 8.65], [17.8, 1.3, 0.6]),
+        ("wall-w", [-8.65, 0.65, 0.0], [0.6, 1.3, 16.8]),
+        ("wall-e", [8.65, 0.65, 0.0], [0.6, 1.3, 16.8]),
+    ];
+    for (id, p, sc) in walls {
+        e.push(ent(id, &["static"], p, [0.0, 0.0, 0.0], sc, vec![mesh("box", wall_mat.clone()), collider_box(), rb("static")]));
+    }
+    // static sphere bumpers in the corners (elastic, glowing)
+    let bumpers: [(&str, [f32; 3], [f32; 3]); 4] = [
+        ("bumper-0", [-5.6, 1.0, -5.6], [0.20, 0.72, 1.0]),
+        ("bumper-1", [5.6, 1.0, -5.6], [1.0, 0.25, 0.68]),
+        ("bumper-2", [-5.6, 1.0, 5.6], [1.0, 0.62, 0.20]),
+        ("bumper-3", [5.6, 1.0, 5.6], [0.35, 0.95, 0.55]),
+    ];
+    for (id, p, col) in bumpers {
+        e.push(ent(id, &["bumper", "static"], p, [0.0, 0.0, 0.0], [2.0, 2.0, 2.0], vec![
+            mesh("sphere", json!({ "color": col, "roughness": 0.25, "metallic": 0.1, "emissive": col, "emissiveIntensity": 1.3 })),
+            json!({ "type": "collider", "shape": "sphere", "radius": 0.5 }),
+            rb("static"),
+        ]));
+    }
+
+    // crate pyramid (dynamic boxes with friction + damping)
+    let crate_mat = json!({ "color": [0.62, 0.42, 0.22], "roughness": 0.72, "pattern": "planks", "patternColor": [0.20, 0.12, 0.055], "patternScale": 2.2 });
+    let crates: [(&str, [f32; 3]); 6] = [
+        ("crate-0", [-0.86, 0.4, -1.0]), ("crate-1", [0.0, 0.4, -1.0]), ("crate-2", [0.86, 0.4, -1.0]),
+        ("crate-3", [-0.43, 1.2, -1.0]), ("crate-4", [0.43, 1.2, -1.0]),
+        ("crate-5", [0.0, 2.0, -1.0]),
+    ];
+    for (id, p) in crates {
+        e.push(ent(id, &["crate"], p, [0.0, 0.0, 0.0], [0.8, 0.8, 0.8], vec![
+            mesh("box", crate_mat.clone()),
+            collider_box(),
+            json!({ "type": "rigidbody", "kind": "dynamic", "bounciness": 0.05, "friction": 0.55, "damping": 0.35 }),
+            json!({ "type": "script", "module": "phy_crate", "props": {} }),
+        ]));
+    }
+    // loose bouncy balls (very elastic)
+    let balls: [(&str, [f32; 3], [f32; 3]); 3] = [
+        ("ball-0", [-3.4, 1.2, 2.6], [0.25, 0.85, 1.0]),
+        ("ball-1", [3.2, 1.6, 2.9], [1.0, 0.72, 0.25]),
+        ("ball-2", [2.9, 1.0, -4.2], [0.72, 0.45, 1.0]),
+    ];
+    for (id, p, col) in balls {
+        e.push(ent(id, &["ball"], p, [0.0, 0.0, 0.0], [0.72, 0.72, 0.72], vec![
+            mesh("sphere", json!({ "color": col, "roughness": 0.2, "metallic": 0.1, "emissive": col, "emissiveIntensity": 1.1 })),
+            json!({ "type": "collider", "shape": "sphere", "radius": 0.5 }),
+            json!({ "type": "rigidbody", "kind": "dynamic", "radius": 0.5, "bounciness": 0.86, "friction": 0.12, "damping": 0.04 }),
+            json!({ "type": "script", "module": "phy_bouncy", "props": {} }),
+        ]));
+    }
+    // orbs: three floating over the crate stack, three around the arena
+    let orbs: [(f32, f32, f32, bool); 6] = [
+        (-0.86, 3.0, -1.0, false), (0.86, 3.0, -1.0, false), (0.0, 3.15, -1.0, true),
+        (-4.4, 1.0, 1.6, false), (4.4, 1.0, 1.6, true), (0.0, 1.0, 4.6, false),
+    ];
+    for (k, (x, y, z, lit)) in orbs.iter().enumerate() {
+        e.push(orb_entity(&format!("orb-{k}"), [*x, *y, *z], [1.0, 0.66, 0.24], if *lit { Some([1.0, 0.62, 0.26]) } else { None },
+            json!({ "bob": 0.12, "speed": 1.9, "spin": 1.3, "pickup": 1.35 })));
+    }
+    // goal ring near the south wall
+    e.push(goal_entity([0.0, 2.0, 5.9], 2.9, 1.5708, [0.95, 0.55, 0.22], [0.85, 0.36, 0.10],
+        json!({ "radius": 2.1, "spin": 0.45, "scale": 2.9, "tilt": 1.5708 })));
+
+    // player: heavy bouncy wrecking ball; hard landings emit a shockwave
+    e.push(ent("player", &["player"], [0.0, 0.6, 4.0], [0.0, 0.0, 0.0], [1.1, 1.1, 1.1], vec![
+        mesh("sphere", json!({ "color": [1.0, 0.42, 0.20], "roughness": 0.26, "metallic": 0.15, "pattern": "stripes", "patternColor": [1.0, 0.72, 0.42], "patternScale": 3.0, "emissive": [0.55, 0.20, 0.08], "emissiveIntensity": 0.7 })),
+        json!({ "type": "collider", "shape": "sphere", "radius": 0.5 }),
+        json!({ "type": "rigidbody", "kind": "dynamic", "radius": 0.5, "gravityScale": 1.0, "bounciness": 0.22, "friction": 0.32, "damping": 0.12 }),
+        json!({ "type": "script", "module": "phy_player", "props": { "speed": 6.6, "jump": 9.6, "accel": 14.0 } }),
+    ]));
+
+    json!({
+        "meta": {
+            "environment": {
+                "sky": {
+                    "top": [0.015, 0.020, 0.075],
+                    "horizon": [0.30, 0.14, 0.34],
+                    "bottom": [0.020, 0.018, 0.045],
+                    "sunDir": [-0.42, 0.34, -0.84],
+                    "sunColor": [1.0, 0.56, 0.36],
+                    "sunSize": 0.04,
+                    "glow": 0.8,
+                    "stars": 0.6
+                },
+                "ambient": { "sky": [0.22, 0.26, 0.48], "ground": [0.14, 0.10, 0.13], "intensity": 0.52 },
+                "fog": { "color": [0.16, 0.10, 0.19], "density": 0.0045 },
+                "sun": { "color": [1.0, 0.66, 0.46], "intensity": 2.6, "fromSky": true }
+            },
+            "render": { "exposure": 1.0, "bloom": 0.55, "vignette": 0.45, "fog": 1.0 },
+            "gravity": 22.0
+        },
+        "entities": e
+    })
+}
+
+pub const PHYSICS_PLAYER: &str = r#"// Wrecking ball: rolls with WASD, jumps with Space. Every hard landing is a shockwave:
+// it pushes nearby rigid bodies (ctx.explode) and spawns ring + sparks + a screen flash.
+fn tick(ctx) {
+    let speed = ctx.prop_num("speed", 6.6);
+    let jump_v = ctx.prop_num("jump", 9.6);
+    let accel = ctx.prop_num("accel", 14.0) * ctx.dt();
+    let k = if accel > 1.0 { 1.0 } else { accel };
+
+    let ix = ctx.input_axis("left", "right");
+    let iz = ctx.input_axis("forward", "back");
+    ctx.set_vel_x(ctx.vel_x() + (ix * speed - ctx.vel_x()) * k);
+    ctx.set_vel_z(ctx.vel_z() + (iz * speed - ctx.vel_z()) * k);
+
+    if ctx.input("jump") && ctx.grounded() {
+        ctx.set_vel_y(jump_v);
+        ctx.emit("jump");
+    }
+
+    // contact info comes straight from the physics step (hit_speed = impact normal speed)
+    let hit = ctx.hit_speed();
+    if hit > 4.0 && ctx.grounded() {
+        let x = ctx.pos_x();
+        let y = ctx.pos_y() - 0.45;
+        let z = ctx.pos_z();
+        ctx.explode(x, y, z, 5.2, 7.0);
+        ctx.ring(x, y + 0.12, z, 0.45, 0.85, 1.0, 3.8);
+        ctx.burst(x, y + 0.2, z, 24, 5.2, 0.6, 0.86, 1.0);
+        ctx.flash(0.50, 0.78, 1.0, 0.26);
+        ctx.emit("shockwave");
+    }
+    ctx.trail(1.0, 0.52, 0.24, 0.30);
+}
+"#;
+
+pub const PHYSICS_CRATE: &str = r#"// Wooden crate: reports its own impacts from the physics contacts (sparks + ring + thud event).
+fn tick(ctx) {
+    let hit = ctx.hit_speed();
+    if hit > 1.8 {
+        let x = ctx.pos_x();
+        let y = ctx.pos_y();
+        let z = ctx.pos_z();
+        ctx.burst(x, y, z, 6, 2.4, 1.0, 0.72, 0.36);
+        ctx.ring(x, y, z, 1.0, 0.65, 0.30, 1.15);
+        ctx.emit("thud");
+    }
+}
+"#;
+
+pub const PHYSICS_BALL: &str = r#"// Bouncy ball: leaves a glowing trail so its elastic motion reads clearly.
+fn tick(ctx) {
+    ctx.trail(0.55, 0.88, 1.0, 0.22);
+}
+"#;
+
+pub const PHYSICS_README: &str = r#"# Chain Reaction (physics sandbox)
+
+A rigid-body playground built with Aether Engine.
+
+- Roll the wrecking ball with WASD / arrows, jump with Space.
+- Every **hard landing** fires a shockwave (`ctx.explode`) that blasts crates and balls away
+  and spawns a shockwave ring, sparks and a screen flash.
+- 6 crates (dynamic boxes: friction 0.55, damping 0.35, restitution 0.05), 3 bouncy balls
+  (restitution 0.86), 4 static sphere bumpers, 6 orbs and a goal ring.
+- `behaviours/phy_player.rhai`, `phy_crate.rhai` and `phy_bouncy.rhai` read the contact stream from
+  the physics step via `ctx.hit_speed()` and spawn VFX with `ctx.burst / ctx.ring / ctx.flash / ctx.trail`.
+
+```
+aether validate .
+aether bot .
+aether shot . --out shot.png --ticks 0
+aether run .
+```
+"#;
+
+// ===========================================================================
+// ANIME IDOL — "Hoshino Stage": a chibi anime character built from ~45 procedural
+// parts (twin tails, big eyes, sailor dress, ahoge) driven by the native Rust
+// `anime_dance` controller: idle sway, wave, spin, jump, blink, tail lag, sparkles.
+// (generated by tools/gen_anime.py)
+// ===========================================================================
+
+pub fn anime_scene() -> Value {
+    let mut e: Vec<Value> = vec![];
+
+    e.push(ent("focus", &[], [0.0, 1.75, 0.0], [0.0, 0.0, 0.0], [1.0, 1.0, 1.0], vec![]));
+    e.push(ent("camera", &["camera"], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [1.0, 1.0, 1.0], vec![json!({
+        "type": "camera", "kind": "orbit", "target": "focus",
+        "distance": 8.2, "yaw": 0.30, "pitch": 0.12, "fov": 38.0, "sway": 0.05, "smoothing": 3.5
+    })]));
+
+    // dance controller (native Rust behaviour)
+    e.push(ent("controller", &["controller"], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [1.0, 1.0, 1.0], vec![
+        json!({ "type": "script", "module": "anime_dance", "props": {} }),
+    ]));
+
+    // ---- stage ----
+    e.push(ent("stage", &[], [0.0, 0.12, 0.0], [0.0, 0.0, 0.0], [5.6, 0.24, 5.6], vec![
+        mesh("cylinder", json!({ "color": [0.20, 0.17, 0.34], "roughness": 0.38, "metallic": 0.15, "pattern": "tiles", "patternColor": [0.085, 0.065, 0.16], "patternScale": 1.2 })),
+    ]));
+    e.push(ent("stage-rim", &[], [0.0, 0.26, 0.0], [0.0, 0.0, 0.0], [5.6, 0.32, 5.6], vec![
+        mesh("torus", json!({ "color": [1.0, 0.45, 0.78], "roughness": 0.3, "emissive": [1.0, 0.32, 0.70], "emissiveIntensity": 1.5 })),
+    ]));
+    e.push(ent("floor", &[], [0.0, -0.45, 0.0], [0.0, 0.0, 0.0], [34.0, 0.7, 34.0], vec![
+        mesh("box", json!({ "color": [0.055, 0.045, 0.11], "roughness": 0.9, "pattern": "tiles", "patternColor": [0.028, 0.022, 0.06], "patternScale": 0.8 })),
+    ]));
+    // stage lights: warm key, pink fill, cool rim
+    let lights: [(&str, [f32; 3], [f32; 3], f32, f32); 3] = [
+        ("light-key", [-2.4, 4.4, 3.4], [1.0, 0.88, 0.78], 1.05, 10.0),
+        ("light-fill", [3.1, 2.8, 2.3], [1.0, 0.45, 0.82], 0.85, 9.0),
+        ("light-rim", [0.0, 3.5, -3.2], [0.42, 0.62, 1.0], 1.25, 9.5),
+    ];
+    for (id, p, col, inten, rng) in lights {
+        e.push(ent(id, &[], p, [0.0, 0.0, 0.0], [1.0, 1.0, 1.0], vec![
+            json!({ "type": "light", "color": col, "intensity": inten, "range": rng }),
+        ]));
+    }
+    // floating pastel stars around the stage
+    let stars: [(&str, [f32; 3], [f32; 3], [f32; 3]); 6] = [
+        ("star-0", [-3.6, 2.2, 1.2], [0.34, 0.46, 0.34], [1.0, 0.62, 0.82]),
+        ("star-1", [3.4, 3.0, 0.6], [0.30, 0.42, 0.30], [0.62, 0.86, 1.0]),
+        ("star-2", [-2.8, 3.6, -1.6], [0.26, 0.36, 0.26], [1.0, 0.86, 0.5]),
+        ("star-3", [2.9, 1.6, 2.2], [0.28, 0.40, 0.28], [1.0, 0.62, 0.82]),
+        ("star-4", [0.4, 4.2, -2.4], [0.24, 0.34, 0.24], [0.62, 0.86, 1.0]),
+        ("star-5", [-4.4, 1.4, -0.6], [0.22, 0.32, 0.22], [1.0, 0.86, 0.5]),
+    ];
+    for (id, p, sc, col) in stars {
+        e.push(ent(id, &[], p, [0.0, 0.0, 0.0], sc, vec![
+            mesh("octa", json!({ "color": col, "roughness": 0.25, "emissive": col, "emissiveIntensity": 1.9 })),
+            json!({ "type": "script", "module": "float", "props": { "amp": 0.24, "speed": 0.9, "spin": 0.55 } }),
+        ]));
+    }
+
+    // ---- character parts ----
+    e.push(ent("shoe-l", &["idol"], [-0.26, 0.33, 0.06], [0.0, 0.0, 0.0], [0.32, 0.18, 0.46], vec![mesh("box", json!({"color": [0.1, 0.12, 0.28], "roughness": 0.35}))]));
+    e.push(ent("sock-l", &["idol"], [-0.26, 0.66, 0.0], [0.0, 0.0, 0.0], [0.21, 0.52, 0.21], vec![mesh("cylinder", json!({"color": [0.96, 0.96, 1.0], "roughness": 0.6}))]));
+    e.push(ent("leg-l", &["idol"], [-0.26, 0.96, 0.0], [0.0, 0.0, 0.0], [0.2, 0.3, 0.2], vec![mesh("cylinder", json!({"color": [1.0, 0.87, 0.8], "roughness": 0.55}))]));
+    e.push(ent("shoe-r", &["idol"], [0.26, 0.33, 0.06], [0.0, 0.0, 0.0], [0.32, 0.18, 0.46], vec![mesh("box", json!({"color": [0.1, 0.12, 0.28], "roughness": 0.35}))]));
+    e.push(ent("sock-r", &["idol"], [0.26, 0.66, 0.0], [0.0, 0.0, 0.0], [0.21, 0.52, 0.21], vec![mesh("cylinder", json!({"color": [0.96, 0.96, 1.0], "roughness": 0.6}))]));
+    e.push(ent("leg-r", &["idol"], [0.26, 0.96, 0.0], [0.0, 0.0, 0.0], [0.2, 0.3, 0.2], vec![mesh("cylinder", json!({"color": [1.0, 0.87, 0.8], "roughness": 0.55}))]));
+    e.push(ent("petticoat", &["idol"], [0.0, 1.08, 0.0], [0.0, 0.0, 0.0], [1.34, 0.3, 1.34], vec![mesh("cone", json!({"color": [0.96, 0.96, 1.0], "roughness": 0.6}))]));
+    e.push(ent("skirt", &["idol"], [0.0, 1.27, 0.0], [0.0, 0.0, 0.0], [1.48, 0.74, 1.48], vec![mesh("cone", json!({"color": [0.2, 0.42, 0.95], "roughness": 0.5}))]));
+    e.push(ent("torso", &["idol"], [0.0, 1.76, 0.0], [0.0, 0.0, 0.0], [0.58, 0.66, 0.46], vec![mesh("cylinder", json!({"color": [0.96, 0.96, 1.0], "roughness": 0.6}))]));
+    e.push(ent("collar", &["idol"], [0.0, 2.04, 0.02], [0.0, 0.0, 0.0], [0.76, 0.22, 0.58], vec![mesh("sphere", json!({"color": [0.2, 0.42, 0.95], "roughness": 0.5}))]));
+    e.push(ent("ribbon", &["idol"], [0.0, 1.84, 0.27], [0.0, 0.0, 0.0], [0.24, 0.22, 0.12], vec![mesh("octa", json!({"color": [1.0, 0.22, 0.42], "roughness": 0.45, "emissive": [0.4, 0.05, 0.12], "emissiveIntensity": 0.4}))]));
+    e.push(ent("ribbon-tail-l", &["idol"], [-0.1, 1.7, 0.27], [0.0, 0.0, 0.35], [0.1, 0.22, 0.06], vec![mesh("box", json!({"color": [1.0, 0.22, 0.42], "roughness": 0.45, "emissive": [0.4, 0.05, 0.12], "emissiveIntensity": 0.4}))]));
+    e.push(ent("ribbon-tail-r", &["idol"], [0.1, 1.7, 0.27], [0.0, 0.0, -0.35], [0.1, 0.22, 0.06], vec![mesh("box", json!({"color": [1.0, 0.22, 0.42], "roughness": 0.45, "emissive": [0.4, 0.05, 0.12], "emissiveIntensity": 0.4}))]));
+    e.push(ent("neck", &["idol"], [0.0, 2.14, 0.0], [0.0, 0.0, 0.0], [0.16, 0.14, 0.16], vec![mesh("cylinder", json!({"color": [1.0, 0.87, 0.8], "roughness": 0.55}))]));
+    e.push(ent("arm-l", &["idol"], [-0.52, 1.69, 0.02], [0.0, 0.0, 0.0], [0.18, 0.58, 0.18], vec![mesh("cylinder", json!({"color": [1.0, 0.87, 0.8], "roughness": 0.55}))]));
+    e.push(ent("hand-l", &["idol"], [-0.52, 1.37, 0.02], [0.0, 0.0, 0.0], [0.21, 0.21, 0.21], vec![mesh("sphere", json!({"color": [1.0, 0.87, 0.8], "roughness": 0.55}))]));
+    e.push(ent("arm-r", &["idol"], [0.52, 1.69, 0.02], [0.0, 0.0, 0.0], [0.18, 0.58, 0.18], vec![mesh("cylinder", json!({"color": [1.0, 0.87, 0.8], "roughness": 0.55}))]));
+    e.push(ent("hand-r", &["idol"], [0.52, 1.37, 0.02], [0.0, 0.0, 0.0], [0.21, 0.21, 0.21], vec![mesh("sphere", json!({"color": [1.0, 0.87, 0.8], "roughness": 0.55}))]));
+    e.push(ent("head", &["idol"], [0.0, 2.68, 0.0], [0.0, 0.0, 0.0], [1.22, 1.16, 1.12], vec![mesh("sphere", json!({"color": [1.0, 0.87, 0.8], "roughness": 0.55}))]));
+    e.push(ent("hair-back", &["idol"], [0.0, 2.76, -0.1], [0.0, 0.0, 0.0], [1.4, 1.32, 1.26], vec![mesh("sphere", json!({"color": [1.0, 0.46, 0.66], "roughness": 0.45, "emissive": [0.2, 0.07, 0.12], "emissiveIntensity": 0.35}))]));
+    e.push(ent("bang-c", &["idol"], [0.0, 3.1, 0.4], [0.0, 0.0, 0.0], [0.92, 0.46, 0.46], vec![mesh("sphere", json!({"color": [1.0, 0.46, 0.66], "roughness": 0.45, "emissive": [0.2, 0.07, 0.12], "emissiveIntensity": 0.35}))]));
+    e.push(ent("bang-l", &["idol"], [-0.42, 2.98, 0.38], [0.0, 0.0, 0.0], [0.56, 0.6, 0.42], vec![mesh("sphere", json!({"color": [1.0, 0.46, 0.66], "roughness": 0.45, "emissive": [0.2, 0.07, 0.12], "emissiveIntensity": 0.35}))]));
+    e.push(ent("bang-r", &["idol"], [0.42, 2.98, 0.38], [0.0, 0.0, 0.0], [0.56, 0.6, 0.42], vec![mesh("sphere", json!({"color": [1.0, 0.46, 0.66], "roughness": 0.45, "emissive": [0.2, 0.07, 0.12], "emissiveIntensity": 0.35}))]));
+    e.push(ent("sidelock-l", &["idol"], [-0.66, 2.46, 0.16], [0.0, 0.0, 0.0], [0.3, 0.88, 0.38], vec![mesh("sphere", json!({"color": [1.0, 0.46, 0.66], "roughness": 0.45, "emissive": [0.2, 0.07, 0.12], "emissiveIntensity": 0.35}))]));
+    e.push(ent("sidelock-r", &["idol"], [0.66, 2.46, 0.16], [0.0, 0.0, 0.0], [0.3, 0.88, 0.38], vec![mesh("sphere", json!({"color": [1.0, 0.46, 0.66], "roughness": 0.45, "emissive": [0.2, 0.07, 0.12], "emissiveIntensity": 0.35}))]));
+    e.push(ent("ahoge", &["idol"], [0.06, 3.42, 0.04], [0.0, 0.0, -0.45], [0.16, 0.44, 0.16], vec![mesh("cone", json!({"color": [1.0, 0.46, 0.66], "roughness": 0.45, "emissive": [0.2, 0.07, 0.12], "emissiveIntensity": 0.35}))]));
+    e.push(ent("tail-l0", &["idol"], [-0.86, 2.9, -0.12], [0.0, 0.0, 0.0], [0.44, 0.5, 0.44], vec![mesh("sphere", json!({"color": [1.0, 0.46, 0.66], "roughness": 0.45, "emissive": [0.2, 0.07, 0.12], "emissiveIntensity": 0.35}))]));
+    e.push(ent("tail-l1", &["idol"], [-1.0, 2.48, -0.14], [0.0, 0.0, 0.0], [0.46, 0.54, 0.44], vec![mesh("sphere", json!({"color": [1.0, 0.62, 0.78], "roughness": 0.45, "emissive": [0.22, 0.1, 0.16], "emissiveIntensity": 0.35}))]));
+    e.push(ent("tail-l2", &["idol"], [-0.96, 2.04, -0.1], [0.0, 0.0, 0.0], [0.36, 0.48, 0.36], vec![mesh("sphere", json!({"color": [1.0, 0.46, 0.66], "roughness": 0.45, "emissive": [0.2, 0.07, 0.12], "emissiveIntensity": 0.35}))]));
+    e.push(ent("tie-l", &["idol"], [-0.8, 3.1, -0.08], [0.0, 0.0, 0.0], [0.2, 0.2, 0.2], vec![mesh("octa", json!({"color": [1.0, 0.82, 0.3], "roughness": 0.35, "emissive": [0.5, 0.35, 0.08], "emissiveIntensity": 0.5}))]));
+    e.push(ent("tail-r0", &["idol"], [0.86, 2.9, -0.12], [0.0, 0.0, 0.0], [0.44, 0.5, 0.44], vec![mesh("sphere", json!({"color": [1.0, 0.46, 0.66], "roughness": 0.45, "emissive": [0.2, 0.07, 0.12], "emissiveIntensity": 0.35}))]));
+    e.push(ent("tail-r1", &["idol"], [1.0, 2.48, -0.14], [0.0, 0.0, 0.0], [0.46, 0.54, 0.44], vec![mesh("sphere", json!({"color": [1.0, 0.62, 0.78], "roughness": 0.45, "emissive": [0.22, 0.1, 0.16], "emissiveIntensity": 0.35}))]));
+    e.push(ent("tail-r2", &["idol"], [0.96, 2.04, -0.1], [0.0, 0.0, 0.0], [0.36, 0.48, 0.36], vec![mesh("sphere", json!({"color": [1.0, 0.46, 0.66], "roughness": 0.45, "emissive": [0.2, 0.07, 0.12], "emissiveIntensity": 0.35}))]));
+    e.push(ent("tie-r", &["idol"], [0.8, 3.1, -0.08], [0.0, 0.0, 0.0], [0.2, 0.2, 0.2], vec![mesh("octa", json!({"color": [1.0, 0.82, 0.3], "roughness": 0.35, "emissive": [0.5, 0.35, 0.08], "emissiveIntensity": 0.5}))]));
+    e.push(ent("eye-l", &["idol"], [-0.3, 2.66, 0.5], [0.0, 0.0, 0.0], [0.34, 0.44, 0.16], vec![mesh("sphere", json!({"color": [0.07, 0.09, 0.3], "roughness": 0.3}))]));
+    e.push(ent("iris-l", &["idol"], [-0.3, 2.64, 0.535], [0.0, 0.0, 0.0], [0.22, 0.3, 0.12], vec![mesh("sphere", json!({"color": [0.22, 0.58, 1.0], "roughness": 0.25, "emissive": [0.1, 0.38, 0.85], "emissiveIntensity": 0.9}))]));
+    e.push(ent("hl-l1", &["idol"], [-0.24, 2.74, 0.575], [0.0, 0.0, 0.0], [0.09, 0.11, 0.06], vec![mesh("sphere", json!({"color": [1.0, 1.0, 1.0], "roughness": 0.2, "emissive": [1.0, 1.0, 1.0], "emissiveIntensity": 1.6}))]));
+    e.push(ent("hl-l2", &["idol"], [-0.35, 2.56, 0.575], [0.0, 0.0, 0.0], [0.05, 0.06, 0.04], vec![mesh("sphere", json!({"color": [1.0, 1.0, 1.0], "roughness": 0.2, "emissive": [1.0, 1.0, 1.0], "emissiveIntensity": 1.6}))]));
+    e.push(ent("blush-l", &["idol"], [-0.46, 2.5, 0.44], [0.0, 0.0, 0.0], [0.18, 0.085, 0.08], vec![mesh("sphere", json!({"color": [1.0, 0.55, 0.62], "roughness": 0.6, "emissive": [0.5, 0.2, 0.25], "emissiveIntensity": 0.3}))]));
+    e.push(ent("eye-r", &["idol"], [0.3, 2.66, 0.5], [0.0, 0.0, 0.0], [0.34, 0.44, 0.16], vec![mesh("sphere", json!({"color": [0.07, 0.09, 0.3], "roughness": 0.3}))]));
+    e.push(ent("iris-r", &["idol"], [0.3, 2.64, 0.535], [0.0, 0.0, 0.0], [0.22, 0.3, 0.12], vec![mesh("sphere", json!({"color": [0.22, 0.58, 1.0], "roughness": 0.25, "emissive": [0.1, 0.38, 0.85], "emissiveIntensity": 0.9}))]));
+    e.push(ent("hl-r1", &["idol"], [0.24, 2.74, 0.575], [0.0, 0.0, 0.0], [0.09, 0.11, 0.06], vec![mesh("sphere", json!({"color": [1.0, 1.0, 1.0], "roughness": 0.2, "emissive": [1.0, 1.0, 1.0], "emissiveIntensity": 1.6}))]));
+    e.push(ent("hl-r2", &["idol"], [0.35, 2.56, 0.575], [0.0, 0.0, 0.0], [0.05, 0.06, 0.04], vec![mesh("sphere", json!({"color": [1.0, 1.0, 1.0], "roughness": 0.2, "emissive": [1.0, 1.0, 1.0], "emissiveIntensity": 1.6}))]));
+    e.push(ent("blush-r", &["idol"], [0.46, 2.5, 0.44], [0.0, 0.0, 0.0], [0.18, 0.085, 0.08], vec![mesh("sphere", json!({"color": [1.0, 0.55, 0.62], "roughness": 0.6, "emissive": [0.5, 0.2, 0.25], "emissiveIntensity": 0.3}))]));
+    e.push(ent("mouth", &["idol"], [0.0, 2.44, 0.52], [0.0, 0.0, 0.0], [0.15, 0.075, 0.06], vec![mesh("sphere", json!({"color": [0.9, 0.4, 0.5], "roughness": 0.5}))]));
+
+    json!({
+        "meta": {
+            "environment": {
+                "sky": {
+                    "top": [0.04, 0.03, 0.13],
+                    "horizon": [0.78, 0.32, 0.50],
+                    "bottom": [0.06, 0.04, 0.10],
+                    "sunDir": [-0.35, 0.28, -0.90],
+                    "sunColor": [1.0, 0.62, 0.66],
+                    "sunSize": 0.05,
+                    "glow": 0.9,
+                    "stars": 0.75
+                },
+                "ambient": { "sky": [0.34, 0.30, 0.56], "ground": [0.24, 0.16, 0.24], "intensity": 0.52 },
+                "fog": { "color": [0.40, 0.22, 0.36], "density": 0.006 },
+                "sun": { "color": [1.0, 0.72, 0.78], "intensity": 1.6, "fromSky": true }
+            },
+            "render": { "exposure": 0.88, "bloom": 0.46, "vignette": 0.42, "fog": 1.0 },
+            "gravity": 22.0
+        },
+        "entities": e
+    })
+}
+
+pub const ANIME_README: &str = r#"# Hoshino Stage (anime idol showcase)
+
+A chibi anime character built entirely from procedural primitives (45 parts: twin tails,
+big eyes with highlights and blush, sailor dress, ribbon, ahoge) and animated by the
+native Rust `anime_dance` controller (`src/native.rs`).
+
+The 8-second loop: idle sway -> wave -> 360 spin -> jump -> sway, with constant blink,
+twin-tail pendulum lag, skirt flare, beat sparkles, shockwave rings and a soft screen flash.
+
+```
+aether validate .
+aether shot . --out frame.png --seq 0,45,90,150,190,215 --width 1280 --height 720
 aether run .
 ```
 "#;

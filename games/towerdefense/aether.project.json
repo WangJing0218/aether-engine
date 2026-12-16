@@ -1,6 +1,6 @@
 {
   "description": "A 3/4-view tower defense: raise towers on glowing pads, survive 5 waves.",
-  "engine": "aether 0.1.0",
+  "engine": "aether 0.2.0-preview",
   "mainScene": "scenes/main.scene.json",
   "name": "Rune Siege",
   "resolution": [

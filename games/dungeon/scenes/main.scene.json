@@ -41,19 +41,19 @@
         {
           "material": {
             "color": [
-              0.085,
-              0.08,
-              0.11
+              0.105,
+              0.098,
+              0.132
             ],
             "metallic": 0.05,
-            "pattern": "checker",
+            "pattern": "tiles",
             "patternColor": [
-              0.06,
-              0.056,
-              0.08
+              0.042,
+              0.04,
+              0.06
             ],
-            "patternScale": 13.0,
-            "roughness": 0.78
+            "patternScale": 0.85,
+            "roughness": 0.72
           },
           "shape": "box",
           "type": "mesh"
@@ -95,17 +95,17 @@
         {
           "material": {
             "color": [
-              0.16,
-              0.145,
-              0.18
+              0.175,
+              0.158,
+              0.195
             ],
-            "pattern": "checker",
+            "pattern": "bricks",
             "patternColor": [
-              0.105,
-              0.095,
-              0.125
+              0.068,
+              0.062,
+              0.085
             ],
-            "patternScale": 7.0,
+            "patternScale": 2.0,
             "roughness": 0.86
           },
           "shape": "box",
@@ -147,17 +147,17 @@
         {
           "material": {
             "color": [
-              0.16,
-              0.145,
-              0.18
+              0.175,
+              0.158,
+              0.195
             ],
-            "pattern": "checker",
+            "pattern": "bricks",
             "patternColor": [
-              0.105,
-              0.095,
-              0.125
+              0.068,
+              0.062,
+              0.085
             ],
-            "patternScale": 7.0,
+            "patternScale": 2.0,
             "roughness": 0.86
           },
           "shape": "box",
@@ -199,17 +199,17 @@
         {
           "material": {
             "color": [
-              0.16,
-              0.145,
-              0.18
+              0.175,
+              0.158,
+              0.195
             ],
-            "pattern": "checker",
+            "pattern": "bricks",
             "patternColor": [
-              0.105,
-              0.095,
-              0.125
+              0.068,
+              0.062,
+              0.085
             ],
-            "patternScale": 7.0,
+            "patternScale": 2.0,
             "roughness": 0.86
           },
           "shape": "box",
@@ -251,17 +251,17 @@
         {
           "material": {
             "color": [
-              0.16,
-              0.145,
-              0.18
+              0.175,
+              0.158,
+              0.195
             ],
-            "pattern": "checker",
+            "pattern": "bricks",
             "patternColor": [
-              0.105,
-              0.095,
-              0.125
+              0.068,
+              0.062,
+              0.085
             ],
-            "patternScale": 7.0,
+            "patternScale": 2.0,
             "roughness": 0.86
           },
           "shape": "box",
@@ -303,17 +303,17 @@
         {
           "material": {
             "color": [
-              0.2,
-              0.17,
-              0.2
+              0.21,
+              0.18,
+              0.21
             ],
-            "pattern": "stripes",
+            "pattern": "bricks",
             "patternColor": [
-              0.13,
-              0.11,
-              0.14
+              0.085,
+              0.072,
+              0.09
             ],
-            "patternScale": 4.0,
+            "patternScale": 2.6,
             "roughness": 0.88
           },
           "shape": "box",
@@ -356,17 +356,17 @@
         {
           "material": {
             "color": [
-              0.2,
-              0.17,
-              0.2
+              0.21,
+              0.18,
+              0.21
             ],
-            "pattern": "stripes",
+            "pattern": "bricks",
             "patternColor": [
-              0.13,
-              0.11,
-              0.14
+              0.085,
+              0.072,
+              0.09
             ],
-            "patternScale": 4.0,
+            "patternScale": 2.6,
             "roughness": 0.88
           },
           "shape": "box",
@@ -409,17 +409,17 @@
         {
           "material": {
             "color": [
-              0.2,
-              0.17,
-              0.2
+              0.21,
+              0.18,
+              0.21
             ],
-            "pattern": "stripes",
+            "pattern": "bricks",
             "patternColor": [
-              0.13,
-              0.11,
-              0.14
+              0.085,
+              0.072,
+              0.09
             ],
-            "patternScale": 4.0,
+            "patternScale": 2.6,
             "roughness": 0.88
           },
           "shape": "box",
@@ -1424,7 +1424,7 @@
           0.012,
           0.03
         ],
-        "density": 0.026
+        "density": 0.016
       },
       "sky": {
         "bottom": [

@@ -6,7 +6,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 
-pub const ENGINE_VERSION: &str = "0.1.0";
+/// Pre-1.0 preview: v1.0 is reserved for the feature-complete release.
+pub const ENGINE_VERSION: &str = "0.2.0-preview";
 
 fn d_one() -> f32 {
     1.0
@@ -342,6 +343,12 @@ pub enum Component {
         gravity_scale: Option<f32>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         bounciness: Option<f32>,
+        /// Coulomb friction coefficient used on contacts (0 = frictionless).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        friction: Option<f32>,
+        /// Linear damping per second (air drag).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        damping: Option<f32>,
     },
     Script {
         module: String,
@@ -458,11 +465,19 @@ impl Entity {
     }
     pub fn rigidbody(&self) -> Option<(&str, Option<f32>, Option<f32>, Option<f32>)> {
         for c in &self.components {
-            if let Component::Rigidbody { kind, radius, gravity_scale, bounciness } = c {
+            if let Component::Rigidbody { kind, radius, gravity_scale, bounciness, .. } = c {
                 return Some((kind.as_str(), *radius, *gravity_scale, *bounciness));
             }
         }
         None
+    }
+    pub fn rigidbody_friction(&self) -> (f32, f32) {
+        for c in &self.components {
+            if let Component::Rigidbody { friction, damping, .. } = c {
+                return (friction.unwrap_or(0.0), damping.unwrap_or(0.0));
+            }
+        }
+        (0.0, 0.0)
     }
     pub fn collider(&self) -> Option<(&str, Option<[f32; 3]>, Option<f32>)> {
         for c in &self.components {

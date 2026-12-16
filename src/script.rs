@@ -9,6 +9,33 @@ use serde::Serialize;
 use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, Mutex};
 
+/// Deterministic GPU particle spawned by scripts through `ctx.burst* / ctx.ring* / ctx.trail`.
+/// `kind`: 0 = soft glow dot, 1 = expanding shockwave ring.
+#[derive(Clone, Debug)]
+pub struct Particle {
+    pub pos: [f32; 3],
+    pub vel: [f32; 3],
+    pub life: f32,
+    pub max_life: f32,
+    pub size: f32,
+    pub size_end: f32,
+    pub color: [f32; 3],
+    pub gravity: f32,
+    pub drag: f32,
+    pub kind: u8,
+}
+
+/// Static collision world snapshot shared with scripts for raycasts.
+#[derive(Clone, Default)]
+pub struct RayWorld {
+    /// Static boxes: (center, half extents).
+    pub boxes: Vec<([f32; 3], [f32; 3])>,
+    /// Static spheres: (center, radius).
+    pub spheres: Vec<([f32; 3], f32)>,
+    /// Dynamic bodies: (entity index, shape).
+    pub bodies: Vec<(usize, crate::physics::Shape)>,
+}
+
 #[derive(Clone, Debug, Serialize)]
 pub struct SimEvent {
     pub tick: i64,
@@ -38,6 +65,21 @@ pub struct WorldBuf {
     pub globals: BTreeMap<String, f64>,
     pub me: usize,
     pub events: Vec<SimEvent>,
+    pub particles: Vec<Particle>,
+    /// Contact info from the previous physics step (for hit_speed / hit_normal / hit_other).
+    pub hit_count: i64,
+    pub hit_speed: f64,
+    pub hit_normal: [f64; 3],
+    pub hit_other: String,
+    /// Result of the last ctx.raycast call.
+    pub ray_id: String,
+    pub ray_t: f64,
+    pub ray_normal: [f64; 3],
+    /// Screen flash request: rgb + strength.
+    pub flash: [f32; 4],
+    /// Per-entity inverse mass (0 = not a dynamic body).
+    pub inv_mass: Vec<f32>,
+    pub ray_world: Arc<RayWorld>,
     pub rng: u64,
     pub logs: Vec<String>,
 }
@@ -49,6 +91,76 @@ impl WorldBuf {
     fn find_all(&self, key: &str) -> Vec<usize> {
         (0..self.ids.len()).filter(|&i| self.ids[i] == key || self.tags[i].iter().any(|t| t == key)).collect()
     }
+    fn spawn_burst(&mut self, center: [f32; 3], count: i64, speed: f64, color: [f32; 3]) {
+        let n = count.clamp(0, 64);
+        for _ in 0..n {
+            let a = self.next_rand() * std::f64::consts::TAU;
+            let z = self.next_rand() * 2.0 - 1.0;
+            let rr = (1.0 - z * z).max(0.0).sqrt();
+            let s = speed * (0.35 + 0.65 * self.next_rand());
+            let v = [rr * a.cos() * s, z * s * 0.85 + speed * 0.25, rr * a.sin() * s];
+            let life = 0.38 + 0.34 * self.next_rand();
+            let size = 0.085 + 0.10 * self.next_rand();
+            self.particles.push(Particle {
+                pos: center,
+                vel: [v[0] as f32, v[1] as f32, v[2] as f32],
+                life: life as f32,
+                max_life: life as f32,
+                size: size as f32,
+                size_end: size as f32 * 0.25,
+                color,
+                gravity: 5.0,
+                drag: 1.6,
+                kind: 0,
+            });
+        }
+        if self.particles.len() > 700 {
+            let drop = self.particles.len() - 700;
+            self.particles.drain(0..drop);
+        }
+    }
+
+    fn spawn_ring(&mut self, center: [f32; 3], radius: f32, color: [f32; 3]) {
+        self.particles.push(Particle {
+            pos: center,
+            vel: [0.0, 0.0, 0.0],
+            life: 0.42,
+            max_life: 0.42,
+            size: 0.25,
+            size_end: radius.max(0.3),
+            color,
+            gravity: 0.0,
+            drag: 0.0,
+            kind: 1,
+        });
+        if self.particles.len() > 700 {
+            let drop = self.particles.len() - 700;
+            self.particles.drain(0..drop);
+        }
+    }
+
+    fn spawn_trail(&mut self, center: [f32; 3], color: [f32; 3], size: f32) {
+        let jx = (self.next_rand() - 0.5) as f32 * 0.3;
+        let jy = (self.next_rand() - 0.5) as f32 * 0.3;
+        let jz = (self.next_rand() - 0.5) as f32 * 0.3;
+        self.particles.push(Particle {
+            pos: center,
+            vel: [jx, jy, jz],
+            life: 0.34,
+            max_life: 0.34,
+            size: size.max(0.02),
+            size_end: size * 0.15,
+            color,
+            gravity: 0.0,
+            drag: 2.5,
+            kind: 0,
+        });
+        if self.particles.len() > 700 {
+            let drop = self.particles.len() - 700;
+            self.particles.drain(0..drop);
+        }
+    }
+
     fn next_rand(&mut self) -> f64 {
         // xorshift64* — deterministic across platforms
         let mut x = self.rng;
@@ -331,6 +443,166 @@ pub fn build_engine() -> Engine {
     engine.register_fn("press", |ctx: &mut Ctx, action: &str, down: bool| {
         ctx.with(|w| {
             w.input.insert(action.to_string(), down);
+        })
+    });
+
+    // --- particles ---
+    engine.register_fn("burst", |ctx: &mut Ctx, x: f64, y: f64, z: f64, count: i64, speed: f64, r: f64, g: f64, b: f64| {
+        ctx.with(|w| w.spawn_burst([x as f32, y as f32, z as f32], count, speed, [r as f32, g as f32, b as f32]))
+    });
+    engine.register_fn("burst_self", |ctx: &mut Ctx, count: i64, speed: f64, r: f64, g: f64, b: f64| {
+        ctx.with(|w| {
+            let p = w.pos[w.me];
+            w.spawn_burst(p, count, speed, [r as f32, g as f32, b as f32])
+        })
+    });
+    engine.register_fn("ring", |ctx: &mut Ctx, x: f64, y: f64, z: f64, r: f64, g: f64, b: f64, radius: f64| {
+        ctx.with(|w| w.spawn_ring([x as f32, y as f32, z as f32], radius as f32, [r as f32, g as f32, b as f32]))
+    });
+    engine.register_fn("ring_self", |ctx: &mut Ctx, r: f64, g: f64, b: f64, radius: f64| {
+        ctx.with(|w| {
+            let p = w.pos[w.me];
+            w.spawn_ring(p, radius as f32, [r as f32, g as f32, b as f32])
+        })
+    });
+    engine.register_fn("trail", |ctx: &mut Ctx, r: f64, g: f64, b: f64, size: f64| {
+        ctx.with(|w| {
+            let p = w.pos[w.me];
+            w.spawn_trail(p, [r as f32, g as f32, b as f32], size as f32)
+        })
+    });
+    engine.register_fn("flash", |ctx: &mut Ctx, r: f64, g: f64, b: f64, strength: f64| {
+        ctx.with(|w| {
+            w.flash[0] = r as f32;
+            w.flash[1] = g as f32;
+            w.flash[2] = b as f32;
+            w.flash[3] = (w.flash[3]).max(strength as f32).min(1.0);
+        })
+    });
+
+    // --- physics queries & impulses ---
+    engine.register_fn("hit_count", |ctx: &mut Ctx| -> i64 { ctx.with(|w| w.hit_count) });
+    engine.register_fn("hit_speed", |ctx: &mut Ctx| -> f64 { ctx.with(|w| w.hit_speed) });
+    engine.register_fn("hit_normal_x", |ctx: &mut Ctx| -> f64 { ctx.with(|w| w.hit_normal[0]) });
+    engine.register_fn("hit_normal_y", |ctx: &mut Ctx| -> f64 { ctx.with(|w| w.hit_normal[1]) });
+    engine.register_fn("hit_normal_z", |ctx: &mut Ctx| -> f64 { ctx.with(|w| w.hit_normal[2]) });
+    engine.register_fn("hit_other", |ctx: &mut Ctx| -> String { ctx.with(|w| w.hit_other.clone()) });
+    engine.register_fn("raycast", |ctx: &mut Ctx, ox: f64, oy: f64, oz: f64, dx: f64, dy: f64, dz: f64, maxd: f64| -> f64 {
+        ctx.with(|w| {
+            let o = [ox as f32, oy as f32, oz as f32];
+            let d = crate::math::normalize([dx as f32, dy as f32, dz as f32]);
+            let maxd = maxd as f32;
+            let mut best = maxd;
+            let mut hit_id: Option<usize> = None;
+            let mut hit_n = [0.0f32; 3];
+            for (c, h) in &w.ray_world.boxes {
+                let mn = [c[0] - h[0], c[1] - h[1], c[2] - h[2]];
+                let mx = [c[0] + h[0], c[1] + h[1], c[2] + h[2]];
+                if let Some(t) = crate::physics::ray_aabb(o, d, mn, mx) {
+                    if t < best {
+                        best = t;
+                        hit_id = None;
+                        let p = crate::math::add(o, crate::math::mul(d, t));
+                        // approximate normal from which face was hit
+                        let mut n = [0.0f32; 3];
+                        let mut m = f32::MAX;
+                        for k in 0..3 {
+                            let dl = (p[k] - mn[k]).abs();
+                            let dr = (p[k] - mx[k]).abs();
+                            let dd = dl.min(dr);
+                            if dd < m {
+                                m = dd;
+                                n = [0.0; 3];
+                                n[k] = if dl < dr { -1.0 } else { 1.0 };
+                            }
+                        }
+                        hit_n = n;
+                    }
+                }
+            }
+            for (c, r) in &w.ray_world.spheres {
+                if let Some(t) = crate::physics::ray_sphere(o, d, *c, *r) {
+                    if t < best {
+                        best = t;
+                        hit_id = None;
+                        let p = crate::math::add(o, crate::math::mul(d, t));
+                        hit_n = crate::math::normalize(crate::math::sub(p, *c));
+                    }
+                }
+            }
+            for (ei, shape) in &w.ray_world.bodies {
+                if !w.active[*ei] {
+                    continue;
+                }
+                if let Some(t) = crate::physics::ray_shape(o, d, shape, w.pos[*ei]) {
+                    if t < best {
+                        best = t;
+                        hit_id = Some(*ei);
+                        let p = crate::math::add(o, crate::math::mul(d, t));
+                        hit_n = crate::math::normalize(crate::math::sub(p, w.pos[*ei]));
+                    }
+                }
+            }
+            w.ray_t = best as f64;
+            w.ray_id = hit_id.map(|i| w.ids[i].clone()).unwrap_or_default();
+            w.ray_normal = [hit_n[0] as f64, hit_n[1] as f64, hit_n[2] as f64];
+            w.ray_t
+        })
+    });
+    engine.register_fn("ray_id", |ctx: &mut Ctx| -> String { ctx.with(|w| w.ray_id.clone()) });
+    engine.register_fn("ray_normal_x", |ctx: &mut Ctx| -> f64 { ctx.with(|w| w.ray_normal[0]) });
+    engine.register_fn("ray_normal_y", |ctx: &mut Ctx| -> f64 { ctx.with(|w| w.ray_normal[1]) });
+    engine.register_fn("ray_normal_z", |ctx: &mut Ctx| -> f64 { ctx.with(|w| w.ray_normal[2]) });
+    engine.register_fn("in_radius", |ctx: &mut Ctx, x: f64, y: f64, z: f64, radius: f64, tag: &str| -> rhai::Array {
+        ctx.with(|w| {
+            let c = [x as f32, y as f32, z as f32];
+            let r2 = (radius as f32) * (radius as f32);
+            let mut out: rhai::Array = vec![];
+            for i in 0..w.ids.len() {
+                if !w.active[i] {
+                    continue;
+                }
+                if !tag.is_empty() && !w.tags[i].iter().any(|t| t == tag) {
+                    continue;
+                }
+                let d = crate::math::sub(w.pos[i], c);
+                if crate::math::dot(d, d) <= r2 {
+                    out.push(Dynamic::from(w.ids[i].clone()));
+                }
+            }
+            out
+        })
+    });
+    engine.register_fn("apply_impulse", |ctx: &mut Ctx, key: &str, ix: f64, iy: f64, iz: f64| {
+        ctx.with(|w| {
+            if let Some(i) = w.find(key) {
+                let m = w.inv_mass[i];
+                w.vel[i][0] += ix as f32 * m;
+                w.vel[i][1] += iy as f32 * m;
+                w.vel[i][2] += iz as f32 * m;
+            }
+        })
+    });
+    engine.register_fn("explode", |ctx: &mut Ctx, x: f64, y: f64, z: f64, radius: f64, force: f64| {
+        ctx.with(|w| {
+            let c = [x as f32, y as f32, z as f32];
+            let r = radius as f32;
+            for i in 0..w.ids.len() {
+                let m = w.inv_mass[i];
+                if m <= 0.0 || !w.active[i] || i == w.me {
+                    continue;
+                }
+                let d = crate::math::sub(w.pos[i], c);
+                let dist = crate::math::length(d);
+                if dist < r {
+                    let fall = (1.0 - dist / r).powf(1.5);
+                    let dir = crate::math::normalize(crate::math::add(d, [0.0, 0.25, 0.0]));
+                    let k = (force as f32) * fall * m;
+                    w.vel[i][0] += dir[0] * k;
+                    w.vel[i][1] += dir[1] * k;
+                    w.vel[i][2] += dir[2] * k;
+                }
+            }
         })
     });
 

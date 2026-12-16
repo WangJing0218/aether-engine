@@ -20,6 +20,8 @@ fn tick(ctx) {
         cd = 1.0 / rate;
         ctx.set_emissive(0.80, 0.96, 1.0);
         ctx.emit("shot");
+        ctx.burst_self(3, 2.2, 0.55, 0.86, 1.0);
+        ctx.ring_self(0.50, 0.82, 1.0, 0.9);
     } else if cd <= 0.0 {
         ctx.set_emissive(0.12, 0.52, 1.0);
     }

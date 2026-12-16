@@ -113,6 +113,47 @@ fn shadow_factor(sh: vec4<f32>, n_dot_l: f32) -> f32 {
     return sum / 9.0;
 }
 
+fn hash21(p: vec2<f32>) -> f32 {
+    var q = fract(p * vec2<f32>(123.34, 456.21));
+    q += dot(q, q + 45.32);
+    return fract(q.x * q.y);
+}
+
+fn vnoise(p: vec2<f32>) -> f32 {
+    let i = floor(p);
+    let f = fract(p);
+    let u = f * f * (3.0 - 2.0 * f);
+    let a = hash21(i);
+    let b = hash21(i + vec2<f32>(1.0, 0.0));
+    let c = hash21(i + vec2<f32>(0.0, 1.0));
+    let d = hash21(i + vec2<f32>(1.0, 1.0));
+    return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+
+fn fbm(p: vec2<f32>) -> f32 {
+    var v = 0.0;
+    var a = 0.5;
+    var q = p;
+    for (var i = 0; i < 3; i = i + 1) {
+        v += a * vnoise(q);
+        q = q * 2.03 + vec2<f32>(17.3, 9.1);
+        a *= 0.5;
+    }
+    return v;
+}
+
+/// World-space planar coordinates for axis-aligned surfaces (metres).
+fn planar_uv(world: vec3<f32>, n: vec3<f32>) -> vec2<f32> {
+    let a = abs(n);
+    if (a.y > 0.6 && a.y >= a.x && a.y >= a.z) {
+        return world.xz;
+    }
+    if (a.x >= a.z) {
+        return world.zy;
+    }
+    return world.xy;
+}
+
 fn ggx(n_dot_h: f32, roughness: f32) -> f32 {
     let a = roughness * roughness;
     let a2 = a * a;
@@ -135,6 +176,7 @@ fn fs_main(in: VOut) -> @location(0) vec4<f32> {
     // ---- base material ----
     var albedo = in.color.rgb;
     let pat = i32(round(in.params.w));
+    let wuv = planar_uv(in.world, geo_n);
     if (pat == 3) {
         albedo = tex_col * in.color.rgb;
     } else if (pat == 1) {
@@ -144,12 +186,54 @@ fn fs_main(in: VOut) -> @location(0) vec4<f32> {
     } else if (pat == 2) {
         let s = step(0.5, fract((in.uv.x + in.uv.y) * in.extra.w));
         albedo = mix(albedo, in.extra.rgb, s * 0.65);
+    } else if (pat == 4) {
+        // running-bond bricks with mortar lines (world-space, patternScale = bricks per metre)
+        let w = wuv * in.extra.w;
+        let row = floor(w.y * 2.0);
+        let shift = step(0.5, fract(row * 0.5));
+        let bu = w.x + shift * 0.5;
+        let fu = fract(bu);
+        let fv = fract(w.y * 2.0);
+        let mx = smoothstep(0.0, 0.05, min(fu, 1.0 - fu));
+        let my = smoothstep(0.0, 0.09, min(fv, 1.0 - fv));
+        let mortar = clamp(mx * my, 0.0, 1.0);
+        let tint = hash21(vec2<f32>(floor(bu), row));
+        albedo = mix(in.extra.rgb, albedo * (0.86 + 0.28 * tint), mortar);
+    } else if (pat == 5) {
+        // wooden planks: horizontal boards with grain
+        let w = wuv * in.extra.w;
+        let row = floor(w.y * 4.0);
+        let fv = fract(w.y * 4.0);
+        let grain = fbm(vec2<f32>(w.x * 1.7 + row * 7.3, w.y * 9.0));
+        let seam = smoothstep(0.0, 0.08, min(fv, 1.0 - fv));
+        let tint = hash21(vec2<f32>(row, 3.7));
+        albedo = mix(in.extra.rgb, albedo * (0.80 + 0.38 * grain) * (0.88 + 0.24 * tint), seam);
+    } else if (pat == 6) {
+        // neon grid lines (patternScale = cells per metre)
+        let w = wuv * in.extra.w;
+        let g = abs(fract(w) - 0.5);
+        let line = smoothstep(0.43, 0.495, max(g.x, g.y));
+        albedo = mix(albedo, in.extra.rgb, line * 0.9);
+    } else if (pat == 7) {
+        // square tiles with grout
+        let w = wuv * in.extra.w;
+        let f = fract(w);
+        let d = min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y));
+        let grout = smoothstep(0.0, 0.055, d);
+        let tint = hash21(floor(w));
+        albedo = mix(in.extra.rgb, albedo * (0.88 + 0.22 * tint), grout);
     }
     var N = geo_n;
     var rough = clamp(in.params.x, 0.03, 1.0);
     var metal = clamp(in.params.y, 0.0, 1.0);
     var emissive = in.emissive.rgb * in.params.z;
     var col = vec3<f32>(0.0);
+    // organic mottling so flat colours stop looking like plastic (not for textures / water)
+    if (!water && pat != 3) {
+        let nz = fbm(in.world.xz * 1.9 + in.world.yy * 1.3 + vec2<f32>(3.1, 7.7));
+        albedo = albedo * (0.90 + 0.20 * nz);
+        rough = clamp(rough * (0.82 + 0.36 * nz), 0.03, 1.0);
+    }
 
     if (water) {
         // ---- animated water: gentle wave normals, fresnel sky reflection, sun glint path ----

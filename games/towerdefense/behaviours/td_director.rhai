@@ -29,6 +29,9 @@ fn tick(ctx) {
         if ctx.st_num("won", 0.0) < 0.5 {
             ctx.st_set("won", 1.0);
             ctx.emit("win");
+            ctx.ring(0.0, 1.0, 0.0, 0.5, 0.9, 1.0, 8.0);
+            ctx.burst(0.0, 1.2, 0.0, 40, 6.5, 1.0, 0.85, 0.45);
+            ctx.flash(1.0, 0.90, 0.65, 0.35);
         }
         return;
     }

@@ -3,6 +3,8 @@ mod headless;
 mod math;
 mod mcp;
 mod mesh;
+mod native;
+mod physics;
 mod project;
 mod render;
 mod script;

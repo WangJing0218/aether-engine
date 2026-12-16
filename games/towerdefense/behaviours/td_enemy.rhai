@@ -18,6 +18,8 @@ fn tick(ctx) {
     let path = [[-11.8, 0.0], [-6.5, 0.0], [-6.5, -6.0], [-0.5, -6.0], [-0.5, 6.0], [5.0, 6.0], [5.0, -5.5], [9.6, -5.5], [9.6, 0.4], [11.2, 0.4]];
     let hp = ctx.gnum("hp:" + id, 0.0);
     if hp <= 0.0 {
+        ctx.burst_self(12, 3.8, 1.0, 0.46, 0.26);
+        ctx.ring_self(1.0, 0.45, 0.25, 1.5);
         ctx.set_active(id, false);
         ctx.gadd("alive", -1.0);
         ctx.gadd("kills", 1.0);
@@ -27,6 +29,7 @@ fn tick(ctx) {
     }
     let wpi = ctx.to_i(ctx.st_num("wp", 1.0));
     if wpi >= path.len() {
+        ctx.burst_self(12, 3.0, 0.45, 0.72, 1.0);
         ctx.set_active(id, false);
         ctx.gadd("alive", -1.0);
         ctx.gadd("lives", -1.0);

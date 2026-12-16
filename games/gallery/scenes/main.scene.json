@@ -94,18 +94,18 @@
         {
           "material": {
             "color": [
+              0.4,
               0.37,
-              0.34,
-              0.31
+              0.335
             ],
-            "pattern": "checker",
+            "pattern": "tiles",
             "patternColor": [
-              0.3,
-              0.275,
-              0.25
+              0.235,
+              0.215,
+              0.195
             ],
-            "patternScale": 5.0,
-            "roughness": 0.8
+            "patternScale": 1.1,
+            "roughness": 0.78
           },
           "shape": "cylinder",
           "type": "mesh"
@@ -116,7 +116,7 @@
       "transform": {
         "position": [
           0.0,
-          0.029999999329447743,
+          0.029999999329447746,
           0.6000000238418579
         ],
         "rotation": [
@@ -136,17 +136,17 @@
         {
           "material": {
             "color": [
-              0.46,
-              0.42,
-              0.38
+              0.47,
+              0.43,
+              0.39
             ],
-            "pattern": "checker",
+            "pattern": "bricks",
             "patternColor": [
-              0.36,
-              0.33,
-              0.3
+              0.28,
+              0.255,
+              0.235
             ],
-            "patternScale": 3.0,
+            "patternScale": 3.2,
             "roughness": 0.8
           },
           "shape": "box",
@@ -188,17 +188,17 @@
         {
           "material": {
             "color": [
-              0.46,
-              0.42,
-              0.38
+              0.47,
+              0.43,
+              0.39
             ],
-            "pattern": "checker",
+            "pattern": "bricks",
             "patternColor": [
-              0.36,
-              0.33,
-              0.3
+              0.28,
+              0.255,
+              0.235
             ],
-            "patternScale": 3.0,
+            "patternScale": 3.2,
             "roughness": 0.8
           },
           "shape": "box",
@@ -240,17 +240,17 @@
         {
           "material": {
             "color": [
-              0.46,
-              0.42,
-              0.38
+              0.47,
+              0.43,
+              0.39
             ],
-            "pattern": "checker",
+            "pattern": "bricks",
             "patternColor": [
-              0.36,
-              0.33,
-              0.3
+              0.28,
+              0.255,
+              0.235
             ],
-            "patternScale": 3.0,
+            "patternScale": 3.2,
             "roughness": 0.8
           },
           "shape": "box",
@@ -962,7 +962,7 @@
             "emissive": [
               0.8500000238418579,
               0.4000000059604645,
-              0.119999997317791
+              0.11999999731779099
             ],
             "emissiveIntensity": 1.7,
             "metallic": 0.4,
@@ -1055,7 +1055,7 @@
       "transform": {
         "position": [
           0.0,
-          0.959999978542328,
+          0.9599999785423279,
           5.199999809265137
         ],
         "rotation": [

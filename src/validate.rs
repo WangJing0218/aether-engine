@@ -51,7 +51,7 @@ pub fn rule_table() -> &'static [(&'static str, &'static str, &'static str, &'st
         ("AE109", "error", "Camera target not found", "A camera's target must name an existing entity id or tag."),
         ("AE110", "error", "Script does not compile", "The behaviour file has a syntax error; fix it before running."),
         ("AE111", "error", "Material value out of range", "roughness and metallic must be within 0..=1."),
-        ("AE112", "error", "Unknown pattern", "material.pattern must be none, checker or stripes."),
+        ("AE112", "error", "Unknown pattern", "material.pattern must be none, checker, stripes, bricks, planks, grid or tiles."),
         ("AE113", "error", "Unknown collider shape", "collider.shape must be box, sphere or capsule."),
         ("AE114", "error", "Unknown camera kind", "camera.kind must be orbit, follow or fixed."),
         ("AE115", "error", "Field of view out of range", "camera.fov must be between 10 and 150 degrees."),
@@ -246,8 +246,8 @@ pub fn validate_value(project: &Project, scene: &Value) -> Vec<Finding> {
                             }
                         }
                         if let Some(p) = m.get("pattern").and_then(|v| v.as_str()) {
-                            if !["none", "checker", "stripes"].contains(&p) {
-                                out.push(Finding::err("AE112", format!("`{at}`: unknown pattern `{p}`")).with_entity(&eid));
+                            if !["none", "checker", "stripes", "bricks", "planks", "grid", "tiles"].contains(&p) {
+                                out.push(Finding::err("AE112", format!("`{at}`: unknown pattern `{p}`")).with_entity(&eid).with_hint("use none, checker, stripes, bricks, planks, grid or tiles"));
                             }
                         }
                         if m.get("water").and_then(|v| v.as_bool()).unwrap_or(false) && shape != "plane" {

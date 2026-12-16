@@ -1,0 +1,11 @@
+{
+  "description": "A fixed front-view arcade brick breaker: bounce the ball, clear 24 bricks, keep 3 lives.",
+  "engine": "aether 0.2.0-preview",
+  "mainScene": "scenes/main.scene.json",
+  "name": "Prism Breaker",
+  "resolution": [
+    1600,
+    900
+  ],
+  "tickRate": 60
+}

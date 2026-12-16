@@ -104,7 +104,7 @@ pub fn autopilot(sim: &mut Sim, max_ticks: u32) -> BotReport {
     // A project may ship its own autoplay behaviour (behaviours/autoplay.rhai) that drives
     // the game through ctx.press(...). When present, the bot simply steps the simulation and
     // judges the outcome (used by tower defense and other non-collect games).
-    let scripted = sim.scripts.iter().any(|s| s.module == "autoplay");
+    let scripted = sim.scripts.iter().any(|s| s.module.ends_with("autoplay"));
     if scripted {
         for _ in 0..max_ticks {
             if sim.outcome.is_some() {

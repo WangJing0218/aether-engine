@@ -3,8 +3,9 @@
 #![allow(dead_code)]
 
 use crate::math::*;
+use crate::physics::{self, Shape};
 use crate::project::{Component, Project, Scene};
-use crate::script::{build_engine, json_to_dyn, Ctx, SimEvent, WorldBuf};
+use crate::script::{build_engine, json_to_dyn, Ctx, Particle, RayWorld, SimEvent, WorldBuf};
 use anyhow::{bail, Result};
 use rhai::{Dynamic, Engine, Map, AST};
 use std::collections::{BTreeMap, HashMap};
@@ -19,10 +20,23 @@ pub struct Aabb {
 #[derive(Clone, Debug)]
 pub struct DynBody {
     pub entity: usize,
-    pub radius: f32,
+    pub shape: Shape,
+    pub inv_mass: f32,
     pub gravity_scale: f32,
     pub bounciness: f32,
+    pub friction: f32,
+    pub damping: f32,
     pub is_player: bool,
+}
+
+/// One contact recorded during the physics step (read by scripts as hit_*).
+#[derive(Clone, Debug)]
+pub struct Contact {
+    pub entity: usize,
+    pub other: Option<usize>,
+    pub normal: V3,
+    pub depth: f32,
+    pub speed: f32,
 }
 
 #[derive(Clone)]
@@ -73,7 +87,14 @@ pub struct Sim {
     pub emissive_override: Vec<Option<V3>>,
     pub spawn: Vec<V3>,
     pub statics: Vec<Aabb>,
+    pub static_spheres: Vec<(V3, f32)>,
     pub bodies: Vec<DynBody>,
+    /// Contacts from the previous physics step.
+    pub contacts: Vec<Contact>,
+    /// Screen flash (rgb, strength) requested by scripts; decays every tick.
+    pub flash: [f32; 4],
+    /// Per-entity inverse mass (0 = static / scripted).
+    pub inv_mass: Vec<f32>,
     pub player: Option<usize>,
     pub scripts: Vec<ScriptInst>,
     pub events: Vec<SimEvent>,
@@ -85,6 +106,8 @@ pub struct Sim {
     pub outcome: Option<String>,
     /// Shared script blackboard (persisted across ticks).
     pub globals: BTreeMap<String, f64>,
+    /// Deterministic GPU particles (spawned via ctx.burst / ctx.burst_self).
+    pub particles: Vec<Particle>,
     pub rng: u64,
     engine: Arc<Engine>,
     pub kill_y: f32,
@@ -106,6 +129,7 @@ impl Sim {
         let mut grounded = Vec::with_capacity(n);
         let mut emissive_override = Vec::with_capacity(n);
         let mut statics = vec![];
+        let mut static_spheres: Vec<(V3, f32)> = vec![];
         let mut bodies = vec![];
         let mut scripts = vec![];
         let mut player = None;
@@ -131,25 +155,44 @@ impl Sim {
 
             // colliders
             let rb_kind = e.rigidbody().map(|r| r.0).unwrap_or("static");
-            if let Some((shape, size, cradius)) = e.collider() {
-                if rb_kind != "dynamic" && shape == "box" {
-                    let half = match size {
-                        Some(s) => [0.5 * s[0] * e.transform.scale[0], 0.5 * s[1] * e.transform.scale[1], 0.5 * s[2] * e.transform.scale[2]],
-                        None => [0.5 * e.transform.scale[0], 0.5 * e.transform.scale[1], 0.5 * e.transform.scale[2]],
-                    };
-                    statics.push(Aabb { center: p, half });
+            if let Some((cshape, size, cradius)) = e.collider() {
+                if rb_kind != "dynamic" {
+                    if cshape == "box" {
+                        let half = match size {
+                            Some(s) => [0.5 * s[0] * e.transform.scale[0], 0.5 * s[1] * e.transform.scale[1], 0.5 * s[2] * e.transform.scale[2]],
+                            None => [0.5 * e.transform.scale[0], 0.5 * e.transform.scale[1], 0.5 * e.transform.scale[2]],
+                        };
+                        statics.push(Aabb { center: p, half });
+                    } else {
+                        let r = cradius.unwrap_or(0.5) * e.transform.scale[0].abs().max(e.transform.scale[1].abs());
+                        static_spheres.push((p, r));
+                    }
                 }
-                let _ = cradius;
             }
             if rb_kind == "dynamic" {
                 let (_, rb_radius, gscale, bounce) = e.rigidbody().unwrap();
+                let (friction, damping) = e.rigidbody_friction();
+                let cshape = e.collider().map(|c| c.0).unwrap_or("sphere");
                 let cradius = e.collider().and_then(|c| c.2);
-                let r = rb_radius.or(cradius).unwrap_or(0.5) * e.transform.scale[0].abs().max(e.transform.scale[1].abs());
+                let csize = e.collider().and_then(|c| c.1);
+                let shape = if cshape == "box" {
+                    let half = match csize {
+                        Some(sz) => [0.5 * sz[0] * e.transform.scale[0], 0.5 * sz[1] * e.transform.scale[1], 0.5 * sz[2] * e.transform.scale[2]],
+                        None => [0.5 * e.transform.scale[0], 0.5 * e.transform.scale[1], 0.5 * e.transform.scale[2]],
+                    };
+                    Shape::Box3(half)
+                } else {
+                    let r = rb_radius.or(cradius).unwrap_or(0.5) * e.transform.scale[0].abs().max(e.transform.scale[1].abs());
+                    Shape::Sphere(r)
+                };
                 bodies.push(DynBody {
                     entity: i,
-                    radius: r,
+                    inv_mass: shape.inv_mass(),
+                    shape,
                     gravity_scale: gscale.unwrap_or(1.0),
                     bounciness: bounce.unwrap_or(0.0),
+                    friction,
+                    damping,
                     is_player: e.tags.iter().any(|t| t == "player"),
                 });
             }
@@ -189,7 +232,11 @@ impl Sim {
             emissive_override,
             spawn: vec![],
             statics,
+            static_spheres,
             bodies,
+            contacts: vec![],
+            flash: [0.0; 4],
+            inv_mass: vec![],
             player,
             scripts,
             events: vec![],
@@ -200,12 +247,18 @@ impl Sim {
             errors: vec![],
             outcome: None,
             globals: BTreeMap::new(),
+            particles: vec![],
             rng: 0x9E37_79B9_7F4A_7C15,
             engine,
             kill_y: -30.0,
             scene,
         };
         sim.spawn = sim.pos.clone();
+        let mut inv_mass = vec![0.0f32; n];
+        for b in &sim.bodies {
+            inv_mass[b.entity] = b.inv_mass;
+        }
+        sim.inv_mass = inv_mass;
         // initial camera placement (without smoothing) so tick 0 renders sensibly
         sim.update_camera(0.0, true);
         Ok(sim)
@@ -232,11 +285,48 @@ impl Sim {
         let dt = self.dt();
         self.time = self.tick as f32 * dt;
 
-        // 1. scripts (entity order = deterministic)
+        // 0. raycast world snapshot (shared by every script this tick)
+        let ray_world = Arc::new(RayWorld {
+            boxes: self.statics.iter().map(|a| (a.center, a.half)).collect(),
+            spheres: self.static_spheres.clone(),
+            bodies: self.bodies.iter().map(|b| (b.entity, b.shape)).collect(),
+        });
+
+        // 1. behaviours (entity order = deterministic). Built-in modules run as native Rust
+        //    (no interpreter, no snapshot); everything else goes through the Rhai interpreter.
         for si in 0..self.scripts.len() {
             let me = self.scripts[si].entity;
             if !self.active[me] {
                 continue;
+            }
+            if crate::native::is_native(&self.scripts[si].module) {
+                let module = self.scripts[si].module.clone();
+                let props = self.scripts[si].props.clone();
+                let mut state = std::mem::take(&mut self.scripts[si].state);
+                let mut started = self.scripts[si].started;
+                if let Err(err) = crate::native::run(self, me, &module, &props, &mut state, &mut started) {
+                    let msg = format!("[{module}] {err}");
+                    if self.errors.len() < 32 && !self.errors.contains(&msg) {
+                        self.errors.push(msg);
+                    }
+                }
+                self.scripts[si].state = state;
+                self.scripts[si].started = started;
+                continue;
+            }
+            let mut hit_count = 0i64;
+            let mut hit_speed = 0.0f64;
+            let mut hit_normal = [0.0f64; 3];
+            let mut hit_other = String::new();
+            for c in &self.contacts {
+                if c.entity == me {
+                    hit_count += 1;
+                    if (c.speed as f64) > hit_speed {
+                        hit_speed = c.speed as f64;
+                        hit_normal = [c.normal[0] as f64, c.normal[1] as f64, c.normal[2] as f64];
+                        hit_other = c.other.map(|o| self.ids[o].clone()).unwrap_or_default();
+                    }
+                }
             }
             let buf = WorldBuf {
                 ids: self.ids.clone(),
@@ -255,6 +345,17 @@ impl Sim {
                 props: self.scripts[si].props.clone(),
                 state: self.scripts[si].state.clone(),
                 globals: self.globals.clone(),
+                particles: self.particles.clone(),
+                hit_count,
+                hit_speed,
+                hit_normal,
+                hit_other,
+                ray_id: String::new(),
+                ray_t: 0.0,
+                ray_normal: [0.0; 3],
+                flash: self.flash,
+                inv_mass: self.inv_mass.clone(),
+                ray_world: ray_world.clone(),
                 me,
                 events: vec![],
                 rng: self.rng,
@@ -292,6 +393,8 @@ impl Sim {
             self.logs.extend(buf.logs.iter().cloned());
             inst.state = std::mem::take(&mut buf.state);
             self.globals = std::mem::take(&mut buf.globals);
+            self.particles = std::mem::take(&mut buf.particles);
+            self.flash = buf.flash;
             // scripts may inject inputs (autoplay); keep the changes
             for (k, v) in buf.input.iter() {
                 self.input.insert(k.clone(), *v);
@@ -304,91 +407,22 @@ impl Sim {
             }
         }
 
-        // 2. physics
-        let g = self.gravity;
-        for bi in 0..self.bodies.len() {
-            let b = self.bodies[bi].clone();
-            let ei = b.entity;
-            if !self.active[ei] {
-                continue;
+        // 1b. particles (deterministic integration)
+        if !self.particles.is_empty() {
+            for p in self.particles.iter_mut() {
+                p.vel[1] -= p.gravity * dt;
+                p.pos = add(p.pos, mul(p.vel, dt));
+                p.life -= dt;
             }
-            self.vel[ei][1] -= g * b.gravity_scale * dt;
-            self.pos[ei] = add(self.pos[ei], mul(self.vel[ei], dt));
-            let mut grounded = false;
-            for s in &self.statics {
-                let p = self.pos[ei];
-                let mn = [s.center[0] - s.half[0], s.center[1] - s.half[1], s.center[2] - s.half[2]];
-                let mx = [s.center[0] + s.half[0], s.center[1] + s.half[1], s.center[2] + s.half[2]];
-                let closest = [p[0].clamp(mn[0], mx[0]), p[1].clamp(mn[1], mx[1]), p[2].clamp(mn[2], mx[2])];
-                let d = sub(p, closest);
-                let dist2 = dot(d, d);
-                if dist2 >= b.radius * b.radius {
-                    continue;
-                }
-                let (n, pen) = if dist2 > 1e-10 {
-                    let dist = dist2.sqrt();
-                    (mul(d, 1.0 / dist), b.radius - dist)
-                } else {
-                    // centre is inside the box: escape through the nearest face
-                    let dxn = p[0] - mn[0];
-                    let dxp = mx[0] - p[0];
-                    let dyn_ = p[1] - mn[1];
-                    let dyp = mx[1] - p[1];
-                    let dzn = p[2] - mn[2];
-                    let dzp = mx[2] - p[2];
-                    let mut best = (dyp, [0.0f32, 1.0, 0.0]);
-                    if dxn < best.0 {
-                        best = (dxn, [-1.0, 0.0, 0.0]);
-                    }
-                    if dxp < best.0 {
-                        best = (dxp, [1.0, 0.0, 0.0]);
-                    }
-                    if dyn_ < best.0 {
-                        best = (dyn_, [0.0, -1.0, 0.0]);
-                    }
-                    if dzn < best.0 {
-                        best = (dzn, [0.0, 0.0, -1.0]);
-                    }
-                    if dzp < best.0 {
-                        best = (dzp, [0.0, 0.0, 1.0]);
-                    }
-                    (best.1, best.0 + b.radius)
-                };
-                self.pos[ei] = add(self.pos[ei], mul(n, pen));
-                let vn = dot(self.vel[ei], n);
-                if vn < 0.0 {
-                    let k = if b.bounciness > 0.0 { 1.0 + b.bounciness } else { 1.0 };
-                    self.vel[ei] = sub(self.vel[ei], mul(n, vn * k));
-                }
-                if n[1] > 0.5 {
-                    grounded = true;
-                }
-            }
-            self.grounded[ei] = grounded;
+            self.particles.retain(|p| p.life > 0.0);
+        }
 
-            // fell off the world -> respawn at spawn point
-            if self.pos[ei][1] < self.kill_y {
-                self.pos[ei] = self.spawn[ei];
-                self.vel[ei] = [0.0, 0.0, 0.0];
-                self.grounded[ei] = false;
-                self.events.push(SimEvent { tick: self.tick, name: "fell".into(), value: Some(self.ids[ei].clone()) });
-            }
+        // 2. physics: integrate -> collide with statics -> dynamic pairs
+        self.step_physics(dt);
 
-            // rolling ball rotation for the player
-            if b.is_player && grounded {
-                let v = self.vel[ei];
-                let vx = v[0];
-                let vz = v[2];
-                let speed = (vx * vx + vz * vz).sqrt();
-                if speed > 0.05 {
-                    // axis = up x v  => (vz, 0, -vx) / speed
-                    let axis = [vz / speed, 0.0, -vx / speed];
-                    let angle = speed * dt / b.radius;
-                    let dq = quat_from_axis_angle(axis, angle);
-                    self.quat[ei] = quat_mul(dq, self.quat[ei]);
-                    self.rot[ei] = euler_from_quat(self.quat[ei]);
-                }
-            }
+        // screen flash decay
+        if self.flash[3] > 0.0 {
+            self.flash[3] = (self.flash[3] - dt * 2.4).max(0.0);
         }
 
         // 3. camera
@@ -406,6 +440,148 @@ impl Sim {
     pub fn step_n(&mut self, n: u32) {
         for _ in 0..n {
             self.step();
+        }
+    }
+
+    /// Rigid-body style physics step: gravity, damping, integration, static and dynamic contacts
+    /// with restitution + Coulomb friction + momentum exchange.
+    fn step_physics(&mut self, dt: f32) {
+        self.contacts.clear();
+        // 2a. integrate
+        for bi in 0..self.bodies.len() {
+            let b = self.bodies[bi].clone();
+            let ei = b.entity;
+            if !self.active[ei] {
+                continue;
+            }
+            self.vel[ei][1] -= self.gravity * b.gravity_scale * dt;
+            if b.damping > 0.0 {
+                let k = 1.0 / (1.0 + b.damping * dt);
+                self.vel[ei] = mul(self.vel[ei], k);
+            }
+            self.pos[ei] = add(self.pos[ei], mul(self.vel[ei], dt));
+        }
+        // 2b. dynamic vs static (boxes + spheres)
+        let statics = self.statics.clone();
+        let static_spheres = self.static_spheres.clone();
+        for bi in 0..self.bodies.len() {
+            let b = self.bodies[bi].clone();
+            let ei = b.entity;
+            if !self.active[ei] {
+                continue;
+            }
+            let mut grounded = false;
+            let mut resolve = |this: &mut Sim, n: V3, depth: f32| {
+                // n points from the body towards the obstacle
+                this.pos[ei] = sub(this.pos[ei], mul(n, depth));
+                let vn = dot(this.vel[ei], n);
+                if vn > 0.0 {
+                    this.vel[ei] = sub(this.vel[ei], mul(n, vn * (1.0 + b.bounciness)));
+                    if b.friction > 0.0 {
+                        let v = this.vel[ei];
+                        let vn2 = dot(v, n);
+                        let vt = sub(v, mul(n, vn2));
+                        let vt_len = length(vt);
+                        if vt_len > 1e-5 {
+                            let max_dv = b.friction * (1.0 + b.bounciness) * vn;
+                            let k = (vt_len - max_dv).max(0.0) / vt_len;
+                            this.vel[ei] = add(mul(n, vn2), mul(vt, k));
+                        }
+                    }
+                    this.contacts.push(Contact { entity: ei, other: None, normal: n, depth, speed: vn });
+                }
+            };
+            for s in &statics {
+                if let Some((n, depth)) = physics::collide(&b.shape, self.pos[ei], &Shape::Box3(s.half), s.center) {
+                    resolve(self, n, depth);
+                    if n[1] < -0.5 {
+                        grounded = true;
+                    }
+                }
+            }
+            for (c, r) in &static_spheres {
+                if let Some((n, depth)) = physics::collide(&b.shape, self.pos[ei], &Shape::Sphere(*r), *c) {
+                    resolve(self, n, depth);
+                    if n[1] < -0.5 {
+                        grounded = true;
+                    }
+                }
+            }
+            self.grounded[ei] = grounded;
+
+            // fell off the world -> respawn at spawn point
+            if self.pos[ei][1] < self.kill_y {
+                self.pos[ei] = self.spawn[ei];
+                self.vel[ei] = [0.0, 0.0, 0.0];
+                self.grounded[ei] = false;
+                self.events.push(SimEvent { tick: self.tick, name: "fell".into(), value: Some(self.ids[ei].clone()) });
+            }
+
+            // rolling rotation for sphere bodies that are touching the ground (players and balls)
+            if grounded {
+                if let Shape::Sphere(r) = b.shape {
+                    let v = self.vel[ei];
+                    let speed = (v[0] * v[0] + v[2] * v[2]).sqrt();
+                    if speed > 0.05 {
+                        let axis = [v[2] / speed, 0.0, -v[0] / speed];
+                        let angle = speed * dt / r.max(0.05);
+                        let dq = quat_from_axis_angle(axis, angle);
+                        self.quat[ei] = quat_mul(dq, self.quat[ei]);
+                        self.rot[ei] = euler_from_quat(self.quat[ei]);
+                    }
+                }
+            }
+        }
+        // 2c. dynamic vs dynamic pairs (momentum exchange + friction + positional correction)
+        for i in 0..self.bodies.len() {
+            let bi = self.bodies[i].clone();
+            let ei = bi.entity;
+            if !self.active[ei] {
+                continue;
+            }
+            for j in (i + 1)..self.bodies.len() {
+                let bj = self.bodies[j].clone();
+                let ej = bj.entity;
+                if !self.active[ej] {
+                    continue;
+                }
+                let Some((n, depth)) = physics::collide(&bi.shape, self.pos[ei], &bj.shape, self.pos[ej]) else {
+                    continue;
+                };
+                let inv_sum = bi.inv_mass + bj.inv_mass;
+                if inv_sum <= 1e-6 {
+                    continue;
+                }
+                self.pos[ei] = sub(self.pos[ei], mul(n, depth * 0.8 * bi.inv_mass / inv_sum));
+                self.pos[ej] = add(self.pos[ej], mul(n, depth * 0.8 * bj.inv_mass / inv_sum));
+                let vrel = sub(self.vel[ej], self.vel[ei]);
+                let vn = dot(vrel, n);
+                if vn < 0.0 {
+                    let e = 0.5 * (bi.bounciness + bj.bounciness);
+                    let jn = -(1.0 + e) * vn / inv_sum;
+                    self.vel[ei] = sub(self.vel[ei], mul(n, jn * bi.inv_mass));
+                    self.vel[ej] = add(self.vel[ej], mul(n, jn * bj.inv_mass));
+                    let mu = 0.5 * (bi.friction + bj.friction);
+                    if mu > 0.0 {
+                        let vt = sub(vrel, mul(n, vn));
+                        let vt_len = length(vt);
+                        if vt_len > 1e-4 {
+                            let t = mul(vt, 1.0 / vt_len);
+                            let jt = (-dot(vrel, t) / inv_sum).clamp(-mu * jn, mu * jn);
+                            self.vel[ei] = sub(self.vel[ei], mul(t, jt * bi.inv_mass));
+                            self.vel[ej] = add(self.vel[ej], mul(t, jt * bj.inv_mass));
+                        }
+                    }
+                    self.contacts.push(Contact { entity: ei, other: Some(ej), normal: n, depth, speed: -vn });
+                    self.contacts.push(Contact { entity: ej, other: Some(ei), normal: mul(n, -1.0), depth, speed: -vn });
+                }
+                if n[1] > 0.5 {
+                    self.grounded[ej] = true;
+                }
+                if n[1] < -0.5 {
+                    self.grounded[ei] = true;
+                }
+            }
         }
     }
 
@@ -480,6 +656,13 @@ impl Sim {
             mix(k.as_bytes());
             mix(&v.to_bits().to_le_bytes());
         }
+        mix(&(self.particles.len() as u32).to_le_bytes());
+        for p in &self.particles {
+            for v in p.pos {
+                mix(&v.to_bits().to_le_bytes());
+            }
+            mix(&p.life.to_bits().to_le_bytes());
+        }
         for i in 0..self.ids.len() {
             for v in self.pos[i] {
                 mix(&v.to_bits().to_le_bytes());
@@ -525,6 +708,9 @@ impl Sim {
             "logs": self.logs,
             "errors": self.errors,
             "globals": self.globals,
+            "particles": self.particles.len(),
+            "contacts": self.contacts.len(),
+            "flash": self.flash[3],
             "camera": { "eye": self.camera.eye, "target": self.camera.target, "fov": self.camera.fov_deg },
         })
     }

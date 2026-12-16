@@ -17,6 +17,7 @@ fn tick(ctx) {
     ctx.set_rot(0.0, t * ctx.prop_num("spin", 1.2) + ph, 0.0);
 
     if ctx.dist_to("player") < ctx.prop_num("pickup", 1.25) {
+        ctx.burst_self(14, 3.2, 1.0, 0.80, 0.38);
         ctx.set_active(ctx.self_id(), false);
         ctx.emit("orb");
     }

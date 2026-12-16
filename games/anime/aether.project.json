@@ -1,0 +1,11 @@
+{
+  "description": "A chibi anime idol built from procedural parts with a native Rust dance controller (idle, wave, spin, jump).",
+  "engine": "aether 0.2.0-preview",
+  "mainScene": "scenes/main.scene.json",
+  "name": "Hoshino Stage",
+  "resolution": [
+    1600,
+    900
+  ],
+  "tickRate": 60
+}

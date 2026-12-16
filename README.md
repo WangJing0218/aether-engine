@@ -1,11 +1,22 @@
-# Aether Engine（以太引擎）v0.1
+# Aether Engine（以太引擎）0.2.0-preview（pre-1.0）
 
+> 状态说明：**初版公开提交不算 v1.0**；当前为 pre-1.0 预览版，功能全面后再发布 v1.0（门槛见 `docs/COMPARISON.md` §9）。
+> 英文版：[README.en.md](README.en.md) · 对比主流引擎：[docs/COMPARISON.md](docs/COMPARISON.md) · 优化路线：[docs/OPTIMIZATION.md](docs/OPTIMIZATION.md)
+>
 > 一个用 **Rust** 写的、小而美的 **AI 原生游戏引擎** —— 对标 Talos Engine 的定位：
 > 让 AI 助手（Claude Code / Codex / Cursor / 任何支持 MCP 的 Agent）**建场景、写脚本、导入 AI 建模、试玩、截帧验证、修复**，形成完整闭环。
 >
-> 单文件 **6.36 MB**（release，含 LTO + strip + 内嵌示例模型），零外部资源依赖，冷启动到 1080p 成图 **0.79 秒**，确定性模拟可复算。
-> 已用 **5 个不同题材的游戏**（含 3/4 俯视塔防）验证通用性，全部由同一个引擎 + 同一个自动试玩机器人通关。
-> 对比 Unreal / Unity / Godot / Talos 的差距与优化路线见 [`docs/OPTIMIZATION.md`](docs/OPTIMIZATION.md)。
+> 单文件 **6.60 MB**（release，含 LTO + strip + 内嵌示例模型），零外部资源依赖，冷启动到 1080p 成图 **~0.8 秒**，确定性模拟可复算。
+> 已用 **9 个不同题材的项目**（平台、跑酷、地牢、模型展示、塔防、打砖块、横版飞行、物理沙盒、二次元舞蹈）验证通用性，全部校验通过。
+
+## 0.2.0-preview 新增（相对初版）
+
+- **物理引擎**：球/盒/AABB 碰撞、恢复系数、库仑摩擦、线性阻尼、动量交换、静态球体碰撞体、接触事件（`hit_speed`/`hit_normal`/`hit_other`）、射线检测（`raycast`）、半径查询（`in_radius`）、冲量（`apply_impulse`）、爆炸（`explode`）。
+- **特效系统**：GPU 粒子升级（发光点 / 扩张冲击波环 `ring` / 拖尾 `trail`）、屏幕闪光 `flash`、后处理色散、天空抖动去色带。
+- **程序化材质细节**：噪声斑驳 + 新图案 `bricks / planks / grid / tiles`（世界空间米制，不依赖 UV 拉伸）。
+- **性能：内置行为 Rust 原生实现**（`src/native.rs`），绕过解释器与每帧快照：塔防 3053 tick 自动通关 **15 ms**（Rhai 版 793 ms，≈53×）；打砖块 3114 tick **2 ms**（Rhai 136 ms，≈68×）；可用 `AETHER_NO_NATIVE=1` 强制走 Rhai 对比。
+- **新增 4 个模板**：`breakout`（Prism Breaker 打砖块）、`flappy`（Sky Flap 横版飞行）、`physics`（Chain Reaction 物理沙盒）、`anime`（Hoshino Stage 二次元角色舞蹈：45 个程序化部件，待机/挥手/转圈/跳跃/眨眼/双马尾惯性摆动）。
+- **画质升级**：全部游戏重做材质（砖路、砖墙、地砖、霓虹网格）与特效（碎片火花、冲击波环、闪光、拖尾、火把余烬、节拍粒子）。
 
 ---
 
@@ -17,7 +28,11 @@
 | **Neon Drift**（`games/runner`，86 KB） | 自动跑酷 · 第三人称背后镜头 | 霓虹夜景：星野、发光拱门、天际线 | 自动前进 + 左右变道，收集 8 能量球 → 终点门 | 934 tick 通关 |
 | **Ember Vault**（`games/dungeon`，31 KB） | 暗黑地牢 · 俯视镜头 | 火把点光 + 深雾 + 玩家随身光 | 跳过矮墙收集 6 余烬 → 开启传送环 | 510 tick 通关 |
 | **Model Garden**（`games/gallery`，204 KB） | AI 建模展示 · 日光广场 | 白天蓝天 + 大草坪 + 阴影 | 围绕 GLB/OBJ 模型收集 6 光球 → 终点环 | 314 tick 通关 |
-| **Rune Siege**（`games/towerdefense`，95 KB） | **塔防 · 3/4 俯视全景** | 日间卡通棋盘：草格、土路、水晶塔、松树 | 滚到发光建造位按空格建塔（20 金），守 5 波 30 个敌人，10 条命 | 3053 tick 通关（6 塔、30 击杀、0 漏怪） |
+| **Rune Siege**（`games/towerdefense`，95 KB） | **塔防 · 3/4 俯视全景** | 日间卡通棋盘：草格、砖路、水晶塔、松树 | 滚到发光建造位按空格建塔（20 金），守 5 波 30 个敌人，10 条命 | 3053 tick 通关（6 塔、30 击杀、0 漏怪） |
+| **Prism Breaker**（`games/breakout`） | 打砖块 · 固定正面视角 | 暗夜霓虹网格 + 星空 + 24 块彩色砖 | 挡板反弹球清 24 砖，3 条命，球速递增 | 3114 tick 通关（脚本驱动物理 + 碎片/冲击波特效） |
+| **Sky Flap**（`games/flappy`） | 横版一键飞行 · 固定侧视 | 蓝天、太阳光晕、云团、雾化远山、草地+土壤分层 | 空格扇翅穿过 10 根管道 | 1043 tick 通关（10 过管） |
+| **Chain Reaction**（`games/physics`） | 物理沙盒 · 3/4 视角 | 暗夜实验室：瓷砖地、砖墙、发光保险杠 | 重球滚动跳跃，重落地触发冲击波炸飞木箱与弹力球，收集 6 光球到终点 | 156 tick 通关（2 次冲击波、7 次木箱撞击） |
+| **Hoshino Stage**（`games/anime`） | 二次元偶像展示 · 正面镜头 | 梦幻黄昏舞台：粉色灯光、瓷砖圆台、发光环、漂浮星星 | 45 部件 Q 版角色：待机摇摆→挥手→360° 转圈→跳跃，带眨眼/双马尾摆动/节拍粒子 | 确定性循环演示（`--seq` 可出动作序列帧） |
 
 **塔防是怎么在引擎里搭起来的**（验证"常见视角的塔防能否快速构建"）：
 - 3/4 俯视 = `camera` orbit 组件（`target: focus`、`pitch 0.86`、`distance 26.5`、`fov 46`、无 sway），一屏框住整个 26×22 棋盘。
@@ -238,7 +253,12 @@ tools/              make_models.py（生成样例模型）、mcp_demo.py、mcp_m
 
 **当前限制（不藏着）**：脚本是 Rhai 而非 TypeScript；无 UI/HUD/文字与鼠标拾取（塔防用"滚到建造位按空格"代替点击）；无图形编辑器（定位为 AI 驱动 + 窗口试玩）；物理是「动态球体 vs 静态 AABB」，无射线/触发器/胶囊；模型不支持骨骼蒙皮动画、不支持纯 `.gltf`（外链资源）、不支持透明混合与法线/金属度贴图（仅 baseColor）；无音频/粒子/网络；前向 PBR-lite，无 GI/光追/体积云；单场景；MCP 24 工具（Talos 144）；仅 Windows 实测。
 
-**下一步路线**（详见 `docs/OPTIMIZATION.md`）：TypeScript(QuickJS) 脚本 → 射线/触发器/运行时 spawn → UI/HUD/鼠标 → 骨骼动画 → Web 导出（一条命令发链接）→ 热重载/回放/剖析/截图 diff → 音频/粒子 → 多场景。
+**下一步路线**（详见 `docs/COMPARISON.md` §9 的 v1.0 门槛与 `docs/OPTIMIZATION.md`）：TypeScript(QuickJS) 脚本 → UI/HUD/鼠标 → 骨骼动画 → 音频 → Web 导出 → 顺序冲量物理求解器/胶囊/触发器 → 热重载/回放/剖析 → 多场景与编辑器预览。
+
+## 13. 版本策略
+
+- `0.2.0-preview`：当前阶段（pre-1.0）。初版公开提交（`f992eea`）是原型快照，**不算 v1.0**。
+- `v1.0`：满足 `docs/COMPARISON.md` §9 的验收门槛（TS/JS 脚本或等价行为库、UI/HUD、骨骼动画、音频、物理求解器完善、Web 导出、跨平台验证、CI 全模板回归、中英文文档）后打 tag。
 
 ---
 

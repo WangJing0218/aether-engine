@@ -1,0 +1,1601 @@
+{
+  "entities": [
+    {
+      "components": [
+        {
+          "distance": 13.5,
+          "fov": 52.0,
+          "kind": "orbit",
+          "pitch": 0.46,
+          "smoothing": 4.5,
+          "sway": 0.08,
+          "target": "player",
+          "type": "camera",
+          "yaw": 0.55
+        }
+      ],
+      "id": "camera",
+      "tags": [
+        "camera"
+      ],
+      "transform": {
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    {
+      "components": [
+        {
+          "material": {
+            "color": [
+              0.17,
+              0.18,
+              0.24
+            ],
+            "metallic": 0.25,
+            "pattern": "tiles",
+            "patternColor": [
+              0.055,
+              0.06,
+              0.09
+            ],
+            "patternScale": 0.85,
+            "roughness": 0.42
+          },
+          "shape": "box",
+          "type": "mesh"
+        },
+        {
+          "shape": "box",
+          "type": "collider"
+        },
+        {
+          "kind": "static",
+          "type": "rigidbody"
+        }
+      ],
+      "id": "floor",
+      "tags": [
+        "ground",
+        "static"
+      ],
+      "transform": {
+        "position": [
+          0.0,
+          -0.5,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          17.0,
+          1.0,
+          17.0
+        ]
+      }
+    },
+    {
+      "components": [
+        {
+          "material": {
+            "color": [
+              0.23,
+              0.21,
+              0.27
+            ],
+            "pattern": "bricks",
+            "patternColor": [
+              0.085,
+              0.075,
+              0.11
+            ],
+            "patternScale": 1.8,
+            "roughness": 0.75
+          },
+          "shape": "box",
+          "type": "mesh"
+        },
+        {
+          "shape": "box",
+          "type": "collider"
+        },
+        {
+          "kind": "static",
+          "type": "rigidbody"
+        }
+      ],
+      "id": "wall-n",
+      "tags": [
+        "static"
+      ],
+      "transform": {
+        "position": [
+          0.0,
+          0.6499999761581421,
+          -8.649999618530273
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          17.799999237060547,
+          1.2999999523162842,
+          0.6000000238418579
+        ]
+      }
+    },
+    {
+      "components": [
+        {
+          "material": {
+            "color": [
+              0.23,
+              0.21,
+              0.27
+            ],
+            "pattern": "bricks",
+            "patternColor": [
+              0.085,
+              0.075,
+              0.11
+            ],
+            "patternScale": 1.8,
+            "roughness": 0.75
+          },
+          "shape": "box",
+          "type": "mesh"
+        },
+        {
+          "shape": "box",
+          "type": "collider"
+        },
+        {
+          "kind": "static",
+          "type": "rigidbody"
+        }
+      ],
+      "id": "wall-s",
+      "tags": [
+        "static"
+      ],
+      "transform": {
+        "position": [
+          0.0,
+          0.6499999761581421,
+          8.649999618530273
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          17.799999237060547,
+          1.2999999523162842,
+          0.6000000238418579
+        ]
+      }
+    },
+    {
+      "components": [
+        {
+          "material": {
+            "color": [
+              0.23,
+              0.21,
+              0.27
+            ],
+            "pattern": "bricks",
+            "patternColor": [
+              0.085,
+              0.075,
+              0.11
+            ],
+            "patternScale": 1.8,
+            "roughness": 0.75
+          },
+          "shape": "box",
+          "type": "mesh"
+        },
+        {
+          "shape": "box",
+          "type": "collider"
+        },
+        {
+          "kind": "static",
+          "type": "rigidbody"
+        }
+      ],
+      "id": "wall-w",
+      "tags": [
+        "static"
+      ],
+      "transform": {
+        "position": [
+          -8.649999618530273,
+          0.6499999761581421,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          0.6000000238418579,
+          1.2999999523162842,
+          16.799999237060547
+        ]
+      }
+    },
+    {
+      "components": [
+        {
+          "material": {
+            "color": [
+              0.23,
+              0.21,
+              0.27
+            ],
+            "pattern": "bricks",
+            "patternColor": [
+              0.085,
+              0.075,
+              0.11
+            ],
+            "patternScale": 1.8,
+            "roughness": 0.75
+          },
+          "shape": "box",
+          "type": "mesh"
+        },
+        {
+          "shape": "box",
+          "type": "collider"
+        },
+        {
+          "kind": "static",
+          "type": "rigidbody"
+        }
+      ],
+      "id": "wall-e",
+      "tags": [
+        "static"
+      ],
+      "transform": {
+        "position": [
+          8.649999618530273,
+          0.6499999761581421,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          0.6000000238418579,
+          1.2999999523162842,
+          16.799999237060547
+        ]
+      }
+    },
+    {
+      "components": [
+        {
+          "material": {
+            "color": [
+              0.20000000298023224,
+              0.7200000286102295,
+              1.0
+            ],
+            "emissive": [
+              0.20000000298023224,
+              0.7200000286102295,
+              1.0
+            ],
+            "emissiveIntensity": 1.3,
+            "metallic": 0.1,
+            "roughness": 0.25
+          },
+          "shape": "sphere",
+          "type": "mesh"
+        },
+        {
+          "radius": 0.5,
+          "shape": "sphere",
+          "type": "collider"
+        },
+        {
+          "kind": "static",
+          "type": "rigidbody"
+        }
+      ],
+      "id": "bumper-0",
+      "tags": [
+        "bumper",
+        "static"
+      ],
+      "transform": {
+        "position": [
+          -5.599999904632568,
+          1.0,
+          -5.599999904632568
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          2.0,
+          2.0,
+          2.0
+        ]
+      }
+    },
+    {
+      "components": [
+        {
+          "material": {
+            "color": [
+              1.0,
+              0.25,
+              0.6800000071525574
+            ],
+            "emissive": [
+              1.0,
+              0.25,
+              0.6800000071525574
+            ],
+            "emissiveIntensity": 1.3,
+            "metallic": 0.1,
+            "roughness": 0.25
+          },
+          "shape": "sphere",
+          "type": "mesh"
+        },
+        {
+          "radius": 0.5,
+          "shape": "sphere",
+          "type": "collider"
+        },
+        {
+          "kind": "static",
+          "type": "rigidbody"
+        }
+      ],
+      "id": "bumper-1",
+      "tags": [
+        "bumper",
+        "static"
+      ],
+      "transform": {
+        "position": [
+          5.599999904632568,
+          1.0,
+          -5.599999904632568
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          2.0,
+          2.0,
+          2.0
+        ]
+      }
+    },
+    {
+      "components": [
+        {
+          "material": {
+            "color": [
+              1.0,
+              0.6200000047683716,
+              0.20000000298023224
+            ],
+            "emissive": [
+              1.0,
+              0.6200000047683716,
+              0.20000000298023224
+            ],
+            "emissiveIntensity": 1.3,
+            "metallic": 0.1,
+            "roughness": 0.25
+          },
+          "shape": "sphere",
+          "type": "mesh"
+        },
+        {
+          "radius": 0.5,
+          "shape": "sphere",
+          "type": "collider"
+        },
+        {
+          "kind": "static",
+          "type": "rigidbody"
+        }
+      ],
+      "id": "bumper-2",
+      "tags": [
+        "bumper",
+        "static"
+      ],
+      "transform": {
+        "position": [
+          -5.599999904632568,
+          1.0,
+          5.599999904632568
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          2.0,
+          2.0,
+          2.0
+        ]
+      }
+    },
+    {
+      "components": [
+        {
+          "material": {
+            "color": [
+              0.3499999940395355,
+              0.949999988079071,
+              0.550000011920929
+            ],
+            "emissive": [
+              0.3499999940395355,
+              0.949999988079071,
+              0.550000011920929
+            ],
+            "emissiveIntensity": 1.3,
+            "metallic": 0.1,
+            "roughness": 0.25
+          },
+          "shape": "sphere",
+          "type": "mesh"
+        },
+        {
+          "radius": 0.5,
+          "shape": "sphere",
+          "type": "collider"
+        },
+        {
+          "kind": "static",
+          "type": "rigidbody"
+        }
+      ],
+      "id": "bumper-3",
+      "tags": [
+        "bumper",
+        "static"
+      ],
+      "transform": {
+        "position": [
+          5.599999904632568,
+          1.0,
+          5.599999904632568
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          2.0,
+          2.0,
+          2.0
+        ]
+      }
+    },
+    {
+      "components": [
+        {
+          "material": {
+            "color": [
+              0.62,
+              0.42,
+              0.22
+            ],
+            "pattern": "planks",
+            "patternColor": [
+              0.2,
+              0.12,
+              0.055
+            ],
+            "patternScale": 2.2,
+            "roughness": 0.72
+          },
+          "shape": "box",
+          "type": "mesh"
+        },
+        {
+          "shape": "box",
+          "type": "collider"
+        },
+        {
+          "bounciness": 0.05,
+          "damping": 0.35,
+          "friction": 0.55,
+          "kind": "dynamic",
+          "type": "rigidbody"
+        },
+        {
+          "module": "phy_crate",
+          "props": {},
+          "type": "script"
+        }
+      ],
+      "id": "crate-0",
+      "tags": [
+        "crate"
+      ],
+      "transform": {
+        "position": [
+          -0.8600000143051147,
+          0.4000000059604645,
+          -1.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          0.800000011920929,
+          0.800000011920929,
+          0.800000011920929
+        ]
+      }
+    },
+    {
+      "components": [
+        {
+          "material": {
+            "color": [
+              0.62,
+              0.42,
+              0.22
+            ],
+            "pattern": "planks",
+            "patternColor": [
+              0.2,
+              0.12,
+              0.055
+            ],
+            "patternScale": 2.2,
+            "roughness": 0.72
+          },
+          "shape": "box",
+          "type": "mesh"
+        },
+        {
+          "shape": "box",
+          "type": "collider"
+        },
+        {
+          "bounciness": 0.05,
+          "damping": 0.35,
+          "friction": 0.55,
+          "kind": "dynamic",
+          "type": "rigidbody"
+        },
+        {
+          "module": "phy_crate",
+          "props": {},
+          "type": "script"
+        }
+      ],
+      "id": "crate-1",
+      "tags": [
+        "crate"
+      ],
+      "transform": {
+        "position": [
+          0.0,
+          0.4000000059604645,
+          -1.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          0.800000011920929,
+          0.800000011920929,
+          0.800000011920929
+        ]
+      }
+    },
+    {
+      "components": [
+        {
+          "material": {
+            "color": [
+              0.62,
+              0.42,
+              0.22
+            ],
+            "pattern": "planks",
+            "patternColor": [
+              0.2,
+              0.12,
+              0.055
+            ],
+            "patternScale": 2.2,
+            "roughness": 0.72
+          },
+          "shape": "box",
+          "type": "mesh"
+        },
+        {
+          "shape": "box",
+          "type": "collider"
+        },
+        {
+          "bounciness": 0.05,
+          "damping": 0.35,
+          "friction": 0.55,
+          "kind": "dynamic",
+          "type": "rigidbody"
+        },
+        {
+          "module": "phy_crate",
+          "props": {},
+          "type": "script"
+        }
+      ],
+      "id": "crate-2",
+      "tags": [
+        "crate"
+      ],
+      "transform": {
+        "position": [
+          0.8600000143051147,
+          0.4000000059604645,
+          -1.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          0.800000011920929,
+          0.800000011920929,
+          0.800000011920929
+        ]
+      }
+    },
+    {
+      "components": [
+        {
+          "material": {
+            "color": [
+              0.62,
+              0.42,
+              0.22
+            ],
+            "pattern": "planks",
+            "patternColor": [
+              0.2,
+              0.12,
+              0.055
+            ],
+            "patternScale": 2.2,
+            "roughness": 0.72
+          },
+          "shape": "box",
+          "type": "mesh"
+        },
+        {
+          "shape": "box",
+          "type": "collider"
+        },
+        {
+          "bounciness": 0.05,
+          "damping": 0.35,
+          "friction": 0.55,
+          "kind": "dynamic",
+          "type": "rigidbody"
+        },
+        {
+          "module": "phy_crate",
+          "props": {},
+          "type": "script"
+        }
+      ],
+      "id": "crate-3",
+      "tags": [
+        "crate"
+      ],
+      "transform": {
+        "position": [
+          -0.4300000071525574,
+          1.2000000476837158,
+          -1.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          0.800000011920929,
+          0.800000011920929,
+          0.800000011920929
+        ]
+      }
+    },
+    {
+      "components": [
+        {
+          "material": {
+            "color": [
+              0.62,
+              0.42,
+              0.22
+            ],
+            "pattern": "planks",
+            "patternColor": [
+              0.2,
+              0.12,
+              0.055
+            ],
+            "patternScale": 2.2,
+            "roughness": 0.72
+          },
+          "shape": "box",
+          "type": "mesh"
+        },
+        {
+          "shape": "box",
+          "type": "collider"
+        },
+        {
+          "bounciness": 0.05,
+          "damping": 0.35,
+          "friction": 0.55,
+          "kind": "dynamic",
+          "type": "rigidbody"
+        },
+        {
+          "module": "phy_crate",
+          "props": {},
+          "type": "script"
+        }
+      ],
+      "id": "crate-4",
+      "tags": [
+        "crate"
+      ],
+      "transform": {
+        "position": [
+          0.4300000071525574,
+          1.2000000476837158,
+          -1.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          0.800000011920929,
+          0.800000011920929,
+          0.800000011920929
+        ]
+      }
+    },
+    {
+      "components": [
+        {
+          "material": {
+            "color": [
+              0.62,
+              0.42,
+              0.22
+            ],
+            "pattern": "planks",
+            "patternColor": [
+              0.2,
+              0.12,
+              0.055
+            ],
+            "patternScale": 2.2,
+            "roughness": 0.72
+          },
+          "shape": "box",
+          "type": "mesh"
+        },
+        {
+          "shape": "box",
+          "type": "collider"
+        },
+        {
+          "bounciness": 0.05,
+          "damping": 0.35,
+          "friction": 0.55,
+          "kind": "dynamic",
+          "type": "rigidbody"
+        },
+        {
+          "module": "phy_crate",
+          "props": {},
+          "type": "script"
+        }
+      ],
+      "id": "crate-5",
+      "tags": [
+        "crate"
+      ],
+      "transform": {
+        "position": [
+          0.0,
+          2.0,
+          -1.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          0.800000011920929,
+          0.800000011920929,
+          0.800000011920929
+        ]
+      }
+    },
+    {
+      "components": [
+        {
+          "material": {
+            "color": [
+              0.25,
+              0.8500000238418579,
+              1.0
+            ],
+            "emissive": [
+              0.25,
+              0.8500000238418579,
+              1.0
+            ],
+            "emissiveIntensity": 1.1,
+            "metallic": 0.1,
+            "roughness": 0.2
+          },
+          "shape": "sphere",
+          "type": "mesh"
+        },
+        {
+          "radius": 0.5,
+          "shape": "sphere",
+          "type": "collider"
+        },
+        {
+          "bounciness": 0.86,
+          "damping": 0.04,
+          "friction": 0.12,
+          "kind": "dynamic",
+          "radius": 0.5,
+          "type": "rigidbody"
+        },
+        {
+          "module": "phy_bouncy",
+          "props": {},
+          "type": "script"
+        }
+      ],
+      "id": "ball-0",
+      "tags": [
+        "ball"
+      ],
+      "transform": {
+        "position": [
+          -3.4000000953674316,
+          1.2000000476837158,
+          2.5999999046325684
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          0.7200000286102295,
+          0.7200000286102295,
+          0.7200000286102295
+        ]
+      }
+    },
+    {
+      "components": [
+        {
+          "material": {
+            "color": [
+              1.0,
+              0.7200000286102295,
+              0.25
+            ],
+            "emissive": [
+              1.0,
+              0.7200000286102295,
+              0.25
+            ],
+            "emissiveIntensity": 1.1,
+            "metallic": 0.1,
+            "roughness": 0.2
+          },
+          "shape": "sphere",
+          "type": "mesh"
+        },
+        {
+          "radius": 0.5,
+          "shape": "sphere",
+          "type": "collider"
+        },
+        {
+          "bounciness": 0.86,
+          "damping": 0.04,
+          "friction": 0.12,
+          "kind": "dynamic",
+          "radius": 0.5,
+          "type": "rigidbody"
+        },
+        {
+          "module": "phy_bouncy",
+          "props": {},
+          "type": "script"
+        }
+      ],
+      "id": "ball-1",
+      "tags": [
+        "ball"
+      ],
+      "transform": {
+        "position": [
+          3.200000047683716,
+          1.600000023841858,
+          2.9000000953674316
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          0.7200000286102295,
+          0.7200000286102295,
+          0.7200000286102295
+        ]
+      }
+    },
+    {
+      "components": [
+        {
+          "material": {
+            "color": [
+              0.7200000286102295,
+              0.44999998807907104,
+              1.0
+            ],
+            "emissive": [
+              0.7200000286102295,
+              0.44999998807907104,
+              1.0
+            ],
+            "emissiveIntensity": 1.1,
+            "metallic": 0.1,
+            "roughness": 0.2
+          },
+          "shape": "sphere",
+          "type": "mesh"
+        },
+        {
+          "radius": 0.5,
+          "shape": "sphere",
+          "type": "collider"
+        },
+        {
+          "bounciness": 0.86,
+          "damping": 0.04,
+          "friction": 0.12,
+          "kind": "dynamic",
+          "radius": 0.5,
+          "type": "rigidbody"
+        },
+        {
+          "module": "phy_bouncy",
+          "props": {},
+          "type": "script"
+        }
+      ],
+      "id": "ball-2",
+      "tags": [
+        "ball"
+      ],
+      "transform": {
+        "position": [
+          2.9000000953674316,
+          1.0,
+          -4.199999809265137
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          0.7200000286102295,
+          0.7200000286102295,
+          0.7200000286102295
+        ]
+      }
+    },
+    {
+      "components": [
+        {
+          "material": {
+            "color": [
+              1.0,
+              0.6600000262260437,
+              0.23999999463558197
+            ],
+            "emissive": [
+              1.0,
+              0.6600000262260437,
+              0.23999999463558197
+            ],
+            "emissiveIntensity": 1.7,
+            "roughness": 0.22
+          },
+          "shape": "sphere",
+          "type": "mesh"
+        },
+        {
+          "module": "orb",
+          "props": {
+            "bob": 0.12,
+            "pickup": 1.35,
+            "speed": 1.9,
+            "spin": 1.3
+          },
+          "type": "script"
+        }
+      ],
+      "id": "orb-0",
+      "tags": [
+        "orb"
+      ],
+      "transform": {
+        "position": [
+          -0.8600000143051147,
+          3.0,
+          -1.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          0.6200000047683716,
+          0.6200000047683716,
+          0.6200000047683716
+        ]
+      }
+    },
+    {
+      "components": [
+        {
+          "material": {
+            "color": [
+              1.0,
+              0.6600000262260437,
+              0.23999999463558197
+            ],
+            "emissive": [
+              1.0,
+              0.6600000262260437,
+              0.23999999463558197
+            ],
+            "emissiveIntensity": 1.7,
+            "roughness": 0.22
+          },
+          "shape": "sphere",
+          "type": "mesh"
+        },
+        {
+          "module": "orb",
+          "props": {
+            "bob": 0.12,
+            "pickup": 1.35,
+            "speed": 1.9,
+            "spin": 1.3
+          },
+          "type": "script"
+        }
+      ],
+      "id": "orb-1",
+      "tags": [
+        "orb"
+      ],
+      "transform": {
+        "position": [
+          0.8600000143051147,
+          3.0,
+          -1.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          0.6200000047683716,
+          0.6200000047683716,
+          0.6200000047683716
+        ]
+      }
+    },
+    {
+      "components": [
+        {
+          "material": {
+            "color": [
+              1.0,
+              0.6600000262260437,
+              0.23999999463558197
+            ],
+            "emissive": [
+              1.0,
+              0.6600000262260437,
+              0.23999999463558197
+            ],
+            "emissiveIntensity": 1.7,
+            "roughness": 0.22
+          },
+          "shape": "sphere",
+          "type": "mesh"
+        },
+        {
+          "module": "orb",
+          "props": {
+            "bob": 0.12,
+            "pickup": 1.35,
+            "speed": 1.9,
+            "spin": 1.3
+          },
+          "type": "script"
+        },
+        {
+          "color": [
+            1.0,
+            0.6200000047683716,
+            0.25999999046325684
+          ],
+          "intensity": 2.2,
+          "range": 9.0,
+          "type": "light"
+        }
+      ],
+      "id": "orb-2",
+      "tags": [
+        "orb"
+      ],
+      "transform": {
+        "position": [
+          0.0,
+          3.1500000953674316,
+          -1.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          0.6200000047683716,
+          0.6200000047683716,
+          0.6200000047683716
+        ]
+      }
+    },
+    {
+      "components": [
+        {
+          "material": {
+            "color": [
+              1.0,
+              0.6600000262260437,
+              0.23999999463558197
+            ],
+            "emissive": [
+              1.0,
+              0.6600000262260437,
+              0.23999999463558197
+            ],
+            "emissiveIntensity": 1.7,
+            "roughness": 0.22
+          },
+          "shape": "sphere",
+          "type": "mesh"
+        },
+        {
+          "module": "orb",
+          "props": {
+            "bob": 0.12,
+            "pickup": 1.35,
+            "speed": 1.9,
+            "spin": 1.3
+          },
+          "type": "script"
+        }
+      ],
+      "id": "orb-3",
+      "tags": [
+        "orb"
+      ],
+      "transform": {
+        "position": [
+          -4.400000095367432,
+          1.0,
+          1.600000023841858
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          0.6200000047683716,
+          0.6200000047683716,
+          0.6200000047683716
+        ]
+      }
+    },
+    {
+      "components": [
+        {
+          "material": {
+            "color": [
+              1.0,
+              0.6600000262260437,
+              0.23999999463558197
+            ],
+            "emissive": [
+              1.0,
+              0.6600000262260437,
+              0.23999999463558197
+            ],
+            "emissiveIntensity": 1.7,
+            "roughness": 0.22
+          },
+          "shape": "sphere",
+          "type": "mesh"
+        },
+        {
+          "module": "orb",
+          "props": {
+            "bob": 0.12,
+            "pickup": 1.35,
+            "speed": 1.9,
+            "spin": 1.3
+          },
+          "type": "script"
+        },
+        {
+          "color": [
+            1.0,
+            0.6200000047683716,
+            0.25999999046325684
+          ],
+          "intensity": 2.2,
+          "range": 9.0,
+          "type": "light"
+        }
+      ],
+      "id": "orb-4",
+      "tags": [
+        "orb"
+      ],
+      "transform": {
+        "position": [
+          4.400000095367432,
+          1.0,
+          1.600000023841858
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          0.6200000047683716,
+          0.6200000047683716,
+          0.6200000047683716
+        ]
+      }
+    },
+    {
+      "components": [
+        {
+          "material": {
+            "color": [
+              1.0,
+              0.6600000262260437,
+              0.23999999463558197
+            ],
+            "emissive": [
+              1.0,
+              0.6600000262260437,
+              0.23999999463558197
+            ],
+            "emissiveIntensity": 1.7,
+            "roughness": 0.22
+          },
+          "shape": "sphere",
+          "type": "mesh"
+        },
+        {
+          "module": "orb",
+          "props": {
+            "bob": 0.12,
+            "pickup": 1.35,
+            "speed": 1.9,
+            "spin": 1.3
+          },
+          "type": "script"
+        }
+      ],
+      "id": "orb-5",
+      "tags": [
+        "orb"
+      ],
+      "transform": {
+        "position": [
+          0.0,
+          1.0,
+          4.599999904632568
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          0.6200000047683716,
+          0.6200000047683716,
+          0.6200000047683716
+        ]
+      }
+    },
+    {
+      "components": [
+        {
+          "material": {
+            "color": [
+              0.949999988079071,
+              0.550000011920929,
+              0.2199999988079071
+            ],
+            "emissive": [
+              0.8500000238418579,
+              0.36000001430511475,
+              0.10000000149011612
+            ],
+            "emissiveIntensity": 1.7,
+            "metallic": 0.4,
+            "roughness": 0.3
+          },
+          "shape": "torus",
+          "type": "mesh"
+        },
+        {
+          "module": "goal",
+          "props": {
+            "radius": 2.1,
+            "scale": 2.9,
+            "spin": 0.45,
+            "tilt": 1.5708
+          },
+          "type": "script"
+        }
+      ],
+      "id": "goal",
+      "tags": [
+        "goal"
+      ],
+      "transform": {
+        "position": [
+          0.0,
+          2.0,
+          5.900000095367432
+        ],
+        "rotation": [
+          1.5707999467849731,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          2.9000000953674316,
+          2.9000000953674316,
+          2.9000000953674316
+        ]
+      }
+    },
+    {
+      "components": [
+        {
+          "material": {
+            "color": [
+              1.0,
+              0.42,
+              0.2
+            ],
+            "emissive": [
+              0.55,
+              0.2,
+              0.08
+            ],
+            "emissiveIntensity": 0.7,
+            "metallic": 0.15,
+            "pattern": "stripes",
+            "patternColor": [
+              1.0,
+              0.72,
+              0.42
+            ],
+            "patternScale": 3.0,
+            "roughness": 0.26
+          },
+          "shape": "sphere",
+          "type": "mesh"
+        },
+        {
+          "radius": 0.5,
+          "shape": "sphere",
+          "type": "collider"
+        },
+        {
+          "bounciness": 0.22,
+          "damping": 0.12,
+          "friction": 0.32,
+          "gravityScale": 1.0,
+          "kind": "dynamic",
+          "radius": 0.5,
+          "type": "rigidbody"
+        },
+        {
+          "module": "phy_player",
+          "props": {
+            "accel": 14.0,
+            "jump": 9.6,
+            "speed": 6.6
+          },
+          "type": "script"
+        }
+      ],
+      "id": "player",
+      "tags": [
+        "player"
+      ],
+      "transform": {
+        "position": [
+          0.0,
+          0.6000000238418579,
+          4.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.100000023841858,
+          1.100000023841858,
+          1.100000023841858
+        ]
+      }
+    }
+  ],
+  "meta": {
+    "environment": {
+      "ambient": {
+        "ground": [
+          0.14,
+          0.1,
+          0.13
+        ],
+        "intensity": 0.52,
+        "sky": [
+          0.22,
+          0.26,
+          0.48
+        ]
+      },
+      "fog": {
+        "color": [
+          0.16,
+          0.1,
+          0.19
+        ],
+        "density": 0.0045
+      },
+      "sky": {
+        "bottom": [
+          0.02,
+          0.018,
+          0.045
+        ],
+        "glow": 0.8,
+        "horizon": [
+          0.3,
+          0.14,
+          0.34
+        ],
+        "stars": 0.6,
+        "sunColor": [
+          1.0,
+          0.56,
+          0.36
+        ],
+        "sunDir": [
+          -0.42,
+          0.34,
+          -0.84
+        ],
+        "sunSize": 0.04,
+        "top": [
+          0.015,
+          0.02,
+          0.075
+        ]
+      },
+      "sun": {
+        "color": [
+          1.0,
+          0.66,
+          0.46
+        ],
+        "fromSky": true,
+        "intensity": 2.6
+      }
+    },
+    "gravity": 22.0,
+    "render": {
+      "bloom": 0.55,
+      "exposure": 1.0,
+      "fog": 1.0,
+      "vignette": 0.45
+    }
+  }
+}
