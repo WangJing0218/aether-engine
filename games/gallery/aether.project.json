@@ -1,0 +1,11 @@
+{
+  "description": "A daylight showcase where imported GLB/OBJ models (AI-generated assets) are first-class citizens.",
+  "engine": "aether 0.1.0",
+  "mainScene": "scenes/main.scene.json",
+  "name": "Model Garden",
+  "resolution": [
+    1600,
+    900
+  ],
+  "tickRate": 60
+}

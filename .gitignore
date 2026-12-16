@@ -1,0 +1,16 @@
+# Rust build output
+/target/
+**/*.rs.bk
+*.pdb
+
+# Exported standalone player bundles
+/dist/
+
+# Per-project MCP session data (notes, captured frames)
+/games/*/.aether/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
