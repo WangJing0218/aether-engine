@@ -1,0 +1,11 @@
+{
+  "description": "Skinned glTF characters and PBR assets that move: fox clips, CesiumMan walk, DamagedHelmet turntable.",
+  "engine": "aether 0.2.0-preview",
+  "mainScene": "scenes/main.scene.json",
+  "name": "Model Showcase",
+  "resolution": [
+    1600,
+    900
+  ],
+  "tickRate": 60
+}

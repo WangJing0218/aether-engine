@@ -2,6 +2,7 @@
 
 > 写于 2026-12-17。Aether 当前版本 **0.2.0-preview（pre-1.0）**：初版公开提交不算 v1.0，v1.0 留给功能全面后的版本。
 > 全流程 AI 开发适配性评测见 [`AI_PIPELINE_EVAL.md`](AI_PIPELINE_EVAL.md)（HUD、程序化音效、热重载、性能剖析已补齐）。
+> 高质量资产（glTF 骨骼动画）与防反编译单文件导出见 [`ASSETS_AND_PROTECTION.md`](ASSETS_AND_PROTECTION.md)。
 > 本文尽量客观：既写 Aether 的差异化优势，也写它和成熟引擎的真实差距。
 
 ---
@@ -42,7 +43,7 @@
 | 语言 | Rust（原生行为）+ Rhai（自定义脚本） | C++ / 蓝图 / Verse | C# | GDScript / C# / C++ |
 | 渲染 | 前向 PBR-lite：阴影/天空/水面/材质图案/粒子/后处理 | Nanite、Lumen GI、光追、虚拟阴影、体积云、Niagara | URP/HDRP/SRP、光追、VFX Graph | Forward+/Mobile/Compatibility，GI 可选 |
 | 物理 | 球/盒/AABB 刚体 + 射线 + 爆炸（自研，轻量） | Chaos（刚体/布娃娃/车辆/破碎/流体） | PhysX / Box2D（2D） | Jolt / GodotPhysics（3D），GodotPhysics（2D） |
-| 动画 | 无骨骼动画（仅程序化部件动画） | 骨骼/蒙太奇/IK/控制绑定 | Mecanim/Animator/Timeline | Skeleton3D/AnimationTree |
+| 动画 | glTF 骨骼蒙皮 + 剪辑播放（无混合树/morph/IK）；另有程序化部件动画 | 骨骼/蒙太奇/IK/控制绑定 | Mecanim/Animator/Timeline | Skeleton3D/AnimationTree |
 | 音频 | 程序化 12+ 音效（winmm 单通道，无 BGM 混音） | 完整（MetaSounds） | 完整（FMOD/Wwise 集成） | 完整（AudioStreamPlayer） |
 | UI | 像素字体 HUD（矩形/文字/进度条，无交互控件） | UMG | UGUI/UI Toolkit | Control 节点体系 |
 | 编辑器 | 无（CLI + MCP + 窗口试玩） | 全功能 | 全功能 | 全功能 |
@@ -86,7 +87,7 @@
 | 确定性/可复现测试 | **5** | 3 | 3 | 3.5 | 3 | **5** |
 | 渲染画质/上限 | 3 | **5** | 4.5 | 3.5 | 3 | 4.5 |
 | 物理完备度 | 2.5 | **5** | 4.5 | 4 | 3 | 3.5 |
-| 动画 | 1.5 | **5** | **5** | 4 | 2.5 | 4 |
+| 动画 | 3（glTF 蒙皮+剪辑线性播放，无混合树/morph/IK） | **5** | **5** | 4 | 2.5 | 4 |
 | 音频 | 2 | **5** | **5** | 4.5 | 2 | 3.5 |
 | UI/HUD | 3 | **5** | **5** | 4.5 | 2 | 4 |
 | 编辑器 | 1 | **5** | **5** | 4.5 | 1 | 4 |

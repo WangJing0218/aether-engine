@@ -1,7 +1,7 @@
 # Aether Engine（以太引擎）0.2.0-preview（pre-1.0）
 
 > 状态说明：**初版公开提交不算 v1.0**；当前为 pre-1.0 预览版，功能全面后再发布 v1.0（门槛见 `docs/COMPARISON.md` §9）。
-> 英文版：[README.en.md](README.en.md) · 对比主流引擎：[docs/COMPARISON.md](docs/COMPARISON.md) · AI 全流程适配评测：[docs/AI_PIPELINE_EVAL.md](docs/AI_PIPELINE_EVAL.md) · 优化路线：[docs/OPTIMIZATION.md](docs/OPTIMIZATION.md)
+> 英文版：[README.en.md](README.en.md) · 对比主流引擎：[docs/COMPARISON.md](docs/COMPARISON.md) · AI 全流程适配评测：[docs/AI_PIPELINE_EVAL.md](docs/AI_PIPELINE_EVAL.md) · **高质量资产与防反编译导出**：[docs/ASSETS_AND_PROTECTION.md](docs/ASSETS_AND_PROTECTION.md) · 优化路线：[docs/OPTIMIZATION.md](docs/OPTIMIZATION.md)
 >
 > 一个用 **Rust** 写的、小而美的 **AI 原生游戏引擎** —— 对标 Talos Engine 的定位：
 > 让 AI 助手（Claude Code / Codex / Cursor / 任何支持 MCP 的 Agent）**建场景、写脚本、导入 AI 建模、试玩、截帧验证、修复**，形成完整闭环。
@@ -22,6 +22,9 @@
 - **热重载**：`aether run` 轮询 `scenes/ behaviours/ assets/` 变化，改动文件后自动重建模拟并刷新场景。
 - **性能剖析**：`aether profile [dir] --ticks N` 与 MCP `play_profile` 输出 ms/tick、ticks/s、实时余量、实体/脚本/粒子/接触数。
 - **AI 全流程适配评测**：[docs/AI_PIPELINE_EVAL.md](docs/AI_PIPELINE_EVAL.md)（8 个阶段逐项打分 + 与 Unity/Unreal/Godot/Talos 对比 + 已补/仍缺清单）。
+- **骨骼蒙皮动画（glTF skins/animations）**：节点层级、joints/weights/逆绑定矩阵、关键帧剪辑（T/R/S 线性插值）、64 骨骼 GPU 调色板、蒙皮阴影；脚本 `ctx.play_anim("Run")` / `ctx.anim_speed(x)`；确定性时钟随模拟步进。示例：`Fox.glb`（Survey/Run/Walk）、`CesiumMan.glb`（行走）、`BrainStem.glb`、`DamagedHelmet.glb`（PBR）。
+- **新模板 `showcase`（Model Showcase 动画展厅）**：狐狸绕场切换三个剪辑奔跑、CesiumMan 往返行走、PBR 头盔转台、机器人/鸭子/松树、舞台灯光 + HUD —— Unity/Godot 演示级的"会动的素材"案例（`shots/showcase_*.png`）。
+- **防反编译单文件导出**：`aether export` 默认把场景/脚本/资产用 **AES-256-GCM**（per-build salt + per-file nonce）加密后追加进 `Game.exe`，输出目录只有一个文件、无明文可读；运行时在内存解密（VFS），支持 `Game.exe --shot/--info/--validate`；`--plain` 保留旧明文导出仅调试用。详见 `docs/ASSETS_AND_PROTECTION.md`。
 
 ---
 
@@ -38,6 +41,7 @@
 | **Sky Flap**（`games/flappy`） | 横版一键飞行 · 固定侧视 | 蓝天、太阳光晕、云团、雾化远山、草地+土壤分层 | 空格扇翅穿过 10 根管道 | 1043 tick 通关（10 过管） |
 | **Chain Reaction**（`games/physics`） | 物理沙盒 · 3/4 视角 | 暗夜实验室：瓷砖地、砖墙、发光保险杠 | 重球滚动跳跃，重落地触发冲击波炸飞木箱与弹力球，收集 6 光球到终点 | 156 tick 通关（2 次冲击波、7 次木箱撞击） |
 | **Hoshino Stage**（`games/anime`） | 二次元偶像展示 · 正面镜头 | 梦幻黄昏舞台：粉色灯光、瓷砖圆台、发光环、漂浮星星 | 45 部件 Q 版角色：待机摇摆→挥手→360° 转圈→跳跃，带眨眼/双马尾摆动/节拍粒子 | 确定性循环演示（`--seq` 可出动作序列帧） |
+| **Model Showcase**（`games/showcase`） | 模型动画展厅 · 环绕镜头 | 暗色瓷砖广场 + 发光边环 + 三灯舞台 + 紫粉黄昏 | 蒙皮狐狸绕场切换 Survey/Run/Walk 剪辑、CesiumMan 行走、PBR 头盔转台、机器人/鸭子/松树 | 确定性循环演示（骨骼动画 + HUD 显示当前剪辑） |
 
 **塔防是怎么在引擎里搭起来的**（验证"常见视角的塔防能否快速构建"）：
 - 3/4 俯视 = `camera` orbit 组件（`target: focus`、`pitch 0.86`、`distance 26.5`、`fov 46`、无 sway），一屏框住整个 26×22 棋盘。
@@ -256,7 +260,7 @@ samples/            robot.glb、tree.obj+mtl、Duck.glb、BoxTextured.glb
 tools/              make_models.py（生成样例模型）、mcp_demo.py、mcp_model_demo.py、mcp_td_demo.py
 ```
 
-**当前限制（不藏着）**：脚本是 Rhai 而非 TypeScript（内置模块为 Rust 原生）；HUD 仅矩形/文字/进度条，无按钮与鼠标拾取；无图形编辑器（定位为 AI 驱动 + 窗口试玩）；物理是球/盒/AABB 冲量法，无胶囊/触发器/CCD；模型不支持骨骼蒙皮动画、不支持纯 `.gltf`、不支持透明/法线贴图；音频为 winmm 单通道程序化音效（无 BGM 混音）；无网络/联机；前向 PBR-lite，无 GI/光追/体积云；单场景；MCP 25 工具（Talos 144）；仅 Windows 实测。详见 `docs/AI_PIPELINE_EVAL.md`。
+**当前限制（不藏着）**：脚本是 Rhai 而非 TypeScript（内置模块为 Rust 原生）；HUD 仅矩形/文字/进度条，无按钮与鼠标拾取；无图形编辑器（定位为 AI 驱动 + 窗口试玩）；物理是球/盒/AABB 冲量法，无胶囊/触发器/CCD；骨骼动画支持 glTF 剪辑线性播放（无混合树/morph/IK），材质仅 baseColor 贴图（无法线/ORM/自发光贴图采样）；音频为 winmm 单通道程序化音效（无 BGM 混音）；无网络/联机；前向 PBR-lite，无 GI/光追/体积云；单场景；MCP 25 工具（Talos 144）；仅 Windows 实测。客户端加密保护可提高拆包/改包成本但非绝对安全（见 `docs/ASSETS_AND_PROTECTION.md` §二.4）。
 
 **下一步路线**（详见 `docs/COMPARISON.md` §9 的 v1.0 门槛与 `docs/OPTIMIZATION.md`）：TypeScript(QuickJS) 脚本 → UI/HUD/鼠标 → 骨骼动画 → 音频 → Web 导出 → 顺序冲量物理求解器/胶囊/触发器 → 热重载/回放/剖析 → 多场景与编辑器预览。
 

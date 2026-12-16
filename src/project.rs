@@ -54,6 +54,8 @@ pub struct Manifest {
 pub struct Project {
     pub root: PathBuf,
     pub manifest: Manifest,
+    /// When the game runs from an encrypted single-file export, all files come from memory.
+    pub pack: Option<std::sync::Arc<crate::pack::Pack>>,
 }
 
 impl Project {
@@ -68,7 +70,69 @@ impl Project {
         }
         let txt = std::fs::read_to_string(&mpath).with_context(|| format!("read {}", mpath.display()))?;
         let manifest: Manifest = serde_json::from_str(&txt).with_context(|| format!("parse {}", mpath.display()))?;
-        Ok(Project { root, manifest })
+        Ok(Project { root, manifest, pack: None })
+    }
+
+    /// Open a project from a decrypted in-memory pack (protected single-file player).
+    pub fn from_pack(pack: crate::pack::Pack) -> Result<Project> {
+        let txt = pack.get("aether.project.json").ok_or_else(|| anyhow::anyhow!("pack has no aether.project.json"))?;
+        let manifest: Manifest = serde_json::from_slice(txt).context("parse manifest in pack")?;
+        Ok(Project { root: PathBuf::new(), manifest, pack: Some(std::sync::Arc::new(pack)) })
+    }
+
+    pub fn is_packed(&self) -> bool {
+        self.pack.is_some()
+    }
+
+    /// Read a project-relative file (from the pack or from disk).
+    pub fn read_bytes(&self, rel: &str) -> Option<Vec<u8>> {
+        if let Some(p) = &self.pack {
+            return p.get(rel).map(|b| b.to_vec());
+        }
+        std::fs::read(self.root.join(rel)).ok()
+    }
+
+    pub fn read_text(&self, rel: &str) -> Option<String> {
+        self.read_bytes(rel).map(|b| String::from_utf8_lossy(&b).to_string())
+    }
+
+    pub fn file_exists(&self, rel: &str) -> bool {
+        if let Some(p) = &self.pack {
+            p.get(rel).is_some()
+        } else {
+            self.root.join(rel).is_file()
+        }
+    }
+
+    /// File names (not paths) directly inside a project-relative directory.
+    pub fn list_dir_files(&self, dir: &str) -> Vec<String> {
+        let mut out = vec![];
+        if let Some(p) = &self.pack {
+            let prefix = format!("{dir}/");
+            for n in p.names() {
+                if let Some(rest) = n.strip_prefix(&prefix) {
+                    if !rest.contains('/') {
+                        out.push(rest.to_string());
+                    }
+                }
+            }
+        } else if let Ok(rd) = std::fs::read_dir(self.root.join(dir)) {
+            for e in rd.flatten() {
+                if e.path().is_file() {
+                    out.push(e.file_name().to_string_lossy().to_string());
+                }
+            }
+        }
+        out.sort();
+        out
+    }
+
+    /// Project-relative path of a scene (defaults to the main scene).
+    pub fn scene_rel(&self, scene: Option<&str>) -> String {
+        match scene {
+            Some(s) if !s.is_empty() => s.to_string(),
+            _ => self.manifest.main_scene.clone(),
+        }
     }
 
     pub fn scene_path(&self, scene: Option<&str>) -> PathBuf {
@@ -83,40 +147,25 @@ impl Project {
     }
 
     pub fn load_scene_value(&self, scene: Option<&str>) -> Result<Value> {
-        let p = self.scene_path(scene);
-        let txt = std::fs::read_to_string(&p).with_context(|| format!("read scene {}", p.display()))?;
-        let v: Value = serde_json::from_str(&txt).with_context(|| format!("parse scene {}", p.display()))?;
+        let rel = self.scene_rel(scene);
+        let txt = self.read_text(&rel).ok_or_else(|| anyhow::anyhow!("read scene {rel}: not found"))?;
+        let v: Value = serde_json::from_str(&txt).with_context(|| format!("parse scene {rel}"))?;
         Ok(v)
     }
 
     pub fn list_scenes(&self) -> Vec<String> {
-        let mut out = vec![];
-        let dir = self.root.join("scenes");
-        if let Ok(rd) = std::fs::read_dir(dir) {
-            for e in rd.flatten() {
-                let n = e.file_name().to_string_lossy().to_string();
-                if n.ends_with(".scene.json") {
-                    out.push(format!("scenes/{}", n));
-                }
-            }
-        }
-        out.sort();
-        out
+        self.list_dir_files("scenes")
+            .into_iter()
+            .filter(|n| n.ends_with(".scene.json"))
+            .map(|n| format!("scenes/{n}"))
+            .collect()
     }
 
     pub fn list_behaviours(&self) -> Vec<String> {
-        let mut out = vec![];
-        let dir = self.behaviours_dir();
-        if let Ok(rd) = std::fs::read_dir(dir) {
-            for e in rd.flatten() {
-                let n = e.file_name().to_string_lossy().to_string();
-                if let Some(stem) = n.strip_suffix(".rhai") {
-                    out.push(stem.to_string());
-                }
-            }
-        }
-        out.sort();
-        out
+        self.list_dir_files("behaviours")
+            .into_iter()
+            .filter_map(|n| n.strip_suffix(".rhai").map(|s| s.to_string()))
+            .collect()
     }
 }
 
@@ -327,6 +376,11 @@ pub enum Component {
         material: Material,
         #[serde(default)]
         cast_shadow: Option<bool>,
+        /// glTF animation clip to play on skinned models (defaults to the first clip).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        animation: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        anim_speed: Option<f32>,
     },
     Collider {
         shape: String,
@@ -449,7 +503,7 @@ impl Scene {
 impl Entity {
     pub fn mesh(&self) -> Option<(&str, &Material, bool)> {
         for c in &self.components {
-            if let Component::Mesh { shape, material, cast_shadow } = c {
+            if let Component::Mesh { shape, material, cast_shadow, .. } = c {
                 return Some((shape.as_str(), material, cast_shadow.unwrap_or(true)));
             }
         }

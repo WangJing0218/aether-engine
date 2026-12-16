@@ -91,6 +91,10 @@ pub struct WorldBuf {
     pub hud: Vec<HudCmd>,
     /// Sound effect names triggered this tick.
     pub audio: Vec<String>,
+    /// Animation control for this script's own entity.
+    pub anim_name: String,
+    pub anim_reset: bool,
+    pub anim_speed: f32,
     pub rng: u64,
     pub logs: Vec<String>,
 }
@@ -515,6 +519,17 @@ pub fn build_engine() -> Engine {
     // --- audio ---
     engine.register_fn("sfx", |ctx: &mut Ctx, name: &str| {
         ctx.with(|w| w.audio.push(name.to_string()))
+    });
+
+    // --- skeletal animation ---
+    engine.register_fn("play_anim", |ctx: &mut Ctx, name: &str| {
+        ctx.with(|w| {
+            w.anim_name = name.to_string();
+            w.anim_reset = true;
+        })
+    });
+    engine.register_fn("anim_speed", |ctx: &mut Ctx, x: f64| {
+        ctx.with(|w| w.anim_speed = x as f32)
     });
 
     // --- physics queries & impulses ---

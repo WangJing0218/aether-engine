@@ -60,6 +60,11 @@ fn project_sig(root: &std::path::Path) -> u64 {
 
 pub fn run_window(root: &PathBuf, scene: Option<&str>) -> Result<()> {
     let project = Project::open(root)?;
+    run_window_project(project, scene)
+}
+
+/// Open the interactive window for an already-loaded project (disk or encrypted pack).
+pub fn run_window_project(project: Project, scene: Option<&str>) -> Result<()> {
     let (sim, value) = headless::load_sim(&project, scene)?;
     let parsed = Scene::parse(&value)?;
     let event_loop = EventLoop::new()?;
@@ -91,6 +96,7 @@ pub fn run_window(root: &PathBuf, scene: Option<&str>) -> Result<()> {
     surface.configure(&device, &config);
     let gpu = Gpu::new(device, queue, info, format);
     let project_root_sig = project.root.clone();
+    let project_packed = project.pack.is_some();
 
     let mut st = State {
         window,
@@ -107,7 +113,7 @@ pub fn run_window(root: &PathBuf, scene: Option<&str>) -> Result<()> {
         frames: 0,
         fps: 0.0,
         title_t: 0.0,
-        sig: project_sig(&project_root_sig),
+        sig: if project_packed { 0 } else { project_sig(&project_root_sig) },
         watch_t: Instant::now(),
         reload_flash: 0.0,
     };
@@ -166,7 +172,7 @@ pub fn run_window(root: &PathBuf, scene: Option<&str>) -> Result<()> {
                 if st.reload_flash > 0.0 {
                     st.reload_flash = (st.reload_flash - dt).max(0.0);
                 }
-                if st.watch_t.elapsed().as_secs_f32() > 0.6 {
+                if st.project.pack.is_none() && st.watch_t.elapsed().as_secs_f32() > 0.6 {
                     st.watch_t = now;
                     let sig = project_sig(&st.project.root);
                     if sig != st.sig {
@@ -189,7 +195,7 @@ pub fn run_window(root: &PathBuf, scene: Option<&str>) -> Result<()> {
                     Err(_) => return,
                 };
                 let view = frame.texture.create_view(&wgpu::TextureViewDescriptor::default());
-                let data = render::build_render(&st.project.root, &st.scene, &st.sim, st.config.width, st.config.height);
+                let data = render::build_render(&st.project, &st.scene, &st.sim, st.config.width, st.config.height);
                 st.gpu.render(&view, st.config.width, st.config.height, &data);
                 frame.present();
 

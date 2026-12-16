@@ -6,6 +6,7 @@ mod math;
 mod mcp;
 mod mesh;
 mod native;
+mod pack;
 mod physics;
 mod project;
 mod render;
@@ -106,12 +107,15 @@ enum Cmd {
         #[arg(default_value = ".")]
         project: PathBuf,
     },
-    /// Export a standalone player folder
+    /// Export a protected single-file player (AES-256-GCM encrypted pack appended to Game.exe)
     Export {
         #[arg(default_value = ".")]
         project: PathBuf,
         #[arg(long, default_value = "dist")]
         out: PathBuf,
+        /// Write the old plain folder (loose JSON / scripts / assets) instead of the encrypted exe
+        #[arg(long)]
+        plain: bool,
     },
     /// Measure simulation speed: ms per tick, ticks per second, realtime headroom
     Profile {
@@ -158,11 +162,86 @@ enum Cmd {
 }
 
 fn main() {
+    // Protected single-file player: if this executable carries an appended encrypted pack,
+    // run the game directly (window by default, or `--shot out.png [--ticks N]` / `--info`).
+    if let Some(pack) = pack::load_embedded() {
+        if let Err(e) = run_packed(pack) {
+            eprintln!("aether player: {e:#}");
+            std::process::exit(1);
+        }
+        return;
+    }
     let cli = Cli::parse();
     if let Err(e) = run(cli) {
         eprintln!("aether: {e:#}");
         std::process::exit(1);
     }
+}
+
+/// Entry point of an exported, encrypted single-file game.
+fn run_packed(pack: pack::Pack) -> anyhow::Result<()> {
+    let project = Project::from_pack(pack)?;
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let mut shot: Option<String> = None;
+    let mut ticks: u32 = 0;
+    let mut width: u32 = 1600;
+    let mut height: u32 = 900;
+    let mut info = false;
+    let mut validate_only = false;
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--info" => info = true,
+            "--validate" => validate_only = true,
+            "--shot" => {
+                i += 1;
+                shot = args.get(i).cloned();
+            }
+            "--ticks" => {
+                i += 1;
+                ticks = args.get(i).and_then(|v| v.parse().ok()).unwrap_or(0);
+            }
+            "--width" => {
+                i += 1;
+                width = args.get(i).and_then(|v| v.parse().ok()).unwrap_or(1600);
+            }
+            "--height" => {
+                i += 1;
+                height = args.get(i).and_then(|v| v.parse().ok()).unwrap_or(900);
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    if info {
+        let entries = project.pack.as_ref().map(|p| p.names()).unwrap_or_default();
+        println!("{}", serde_json::to_string_pretty(&json!({
+            "name": project.manifest.name,
+            "engine": project.manifest.engine,
+            "protected": true,
+            "pack_entries": entries.len(),
+            "entries": entries,
+        }))?);
+        return Ok(());
+    }
+    if validate_only {
+        let v = project.load_scene_value(None)?;
+        let f = validate::validate_value(&project, &v);
+        println!("{}", serde_json::to_string_pretty(&json!({"ok": !validate::has_errors(&f), "findings": f}))?);
+        return Ok(());
+    }
+    if let Some(out) = shot {
+        let (mut sim, v) = headless::load_sim(&project, None)?;
+        let parsed = project::Scene::parse(&v)?;
+        headless::simulate(&mut sim, ticks, &[]);
+        let instance = render::create_instance();
+        let (_a, device, queue, ginfo) = render::request_device(&instance, None)?;
+        let mut gpu = render::Gpu::new(device, queue, ginfo, wgpu::TextureFormat::Rgba8UnormSrgb);
+        headless::shot_to_png(&project, &mut gpu, &parsed, &sim, width, height, std::path::Path::new(&out))?;
+        println!("{}", json!({"out": out, "tick": sim.tick, "hash": format!("{:016x}", sim.state_hash()), "errors": sim.errors}));
+        return Ok(());
+    }
+    window::run_window_project(project, None)
 }
 
 fn run(cli: Cli) -> anyhow::Result<()> {
@@ -261,32 +340,65 @@ fn run(cli: Cli) -> anyhow::Result<()> {
                 } else {
                     out.clone()
                 };
-                headless::shot_to_png(&p.root, &mut gpu, &parsed, &sim, width, height, &path)?;
+                headless::shot_to_png(&p, &mut gpu, &parsed, &sim, width, height, &path)?;
                 println!("{}", json!({"out": path.display().to_string(), "tick": sim.tick, "width": width, "height": height, "hash": format!("{:016x}", sim.state_hash())}));
             }
             Ok(())
         }
         Cmd::Run { project, scene } => window::run_window(&project, scene.as_deref()),
         Cmd::Mcp { project } => mcp::serve(&project),
-        Cmd::Export { project, out } => {
+        Cmd::Export { project, out, plain } => {
             let p = Project::open(&project)?;
+            // sanity check: the project must load and validate before export
+            let (sim, _v) = headless::load_sim(&p, None)?;
+            let _ = sim;
             std::fs::create_dir_all(&out)?;
-            let exe = std::env::current_exe()?;
-            let game = out.join("Game.exe");
-            std::fs::copy(&exe, &game)?;
-            for f in ["aether.project.json"] {
-                std::fs::copy(p.root.join(f), out.join(f))?;
+            if plain {
+                let exe = std::env::current_exe()?;
+                let game = out.join("Game.exe");
+                std::fs::copy(&exe, &game)?;
+                for f in ["aether.project.json"] {
+                    std::fs::copy(p.root.join(f), out.join(f))?;
+                }
+                copy_dir(&p.root.join("scenes"), &out.join("scenes"))?;
+                copy_dir(&p.root.join("behaviours"), &out.join("behaviours"))?;
+                if p.root.join("assets").is_dir() {
+                    copy_dir(&p.root.join("assets"), &out.join("assets"))?;
+                }
+                std::fs::write(out.join("Play.bat"), "@echo off\r\ncd /d \"%~dp0\"\r\n\"%~dp0Game.exe\" run \"%~dp0.\"\r\n")?;
+                let size = std::fs::metadata(&game)?.len();
+                println!("{}", serde_json::to_string_pretty(&json!({
+                    "exported": out.display().to_string(),
+                    "exe": game.display().to_string(),
+                    "exe_bytes": size,
+                    "protected": false,
+                    "note": "Plain export: project files are readable next to Game.exe (dev / debugging only)."
+                }))?);
+                return Ok(());
             }
-            copy_dir(&p.root.join("scenes"), &out.join("scenes"))?;
-            copy_dir(&p.root.join("behaviours"), &out.join("behaviours"))?;
-            std::fs::write(out.join("Play.bat"), "@echo off\r\ncd /d \"%~dp0\"\r\n\"%~dp0Game.exe\" run \"%~dp0.\"\r\n")?;
-            let size = std::fs::metadata(&game)?.len();
+            // protected export: encrypt everything into the executable itself
+            let salt = pack::salt_from_project(&p.root);
+            let pack_bytes = pack::build_pack(&p.root, salt)?;
+            let mut files = vec!["aether.project.json".to_string()];
+            for d in ["scenes", "behaviours", "assets"] {
+                collect_rel(&p.root, d, &mut files);
+            }
+            let n_files = files.len();
+            let mut exe = std::fs::read(std::env::current_exe()?)?;
+            let base_len = exe.len();
+            pack::append_to_exe(&mut exe, &pack_bytes);
+            let game = out.join("Game.exe");
+            std::fs::write(&game, &exe)?;
             println!("{}", serde_json::to_string_pretty(&json!({
                 "exported": out.display().to_string(),
                 "exe": game.display().to_string(),
-                "exe_bytes": size,
-                "launcher": out.join("Play.bat").display().to_string(),
-                "note": "Run Play.bat (or `Game.exe run .`) to play. Everything is self-contained."
+                "exe_bytes": exe.len(),
+                "engine_bytes": base_len,
+                "pack_bytes": pack_bytes.len(),
+                "protected": true,
+                "crypto": "AES-256-GCM (per-build salt, per-file nonce)",
+                "files": n_files,
+                "note": "Single encrypted executable. Scenes, scripts and assets live inside Game.exe and are decrypted in memory at runtime — nothing readable on disk. Double-click Game.exe to play."
             }))?);
             Ok(())
         }
@@ -364,6 +476,21 @@ fn run(cli: Cli) -> anyhow::Result<()> {
                 "behaviours": p.list_behaviours(),
             }))?);
             Ok(())
+        }
+    }
+}
+
+fn collect_rel(root: &std::path::Path, rel: &str, out: &mut Vec<String>) {
+    let dir = root.join(rel);
+    if let Ok(rd) = std::fs::read_dir(dir) {
+        for e in rd.flatten() {
+            let p = e.path();
+            let name = e.file_name().to_string_lossy().to_string();
+            if p.is_file() {
+                out.push(format!("{rel}/{name}"));
+            } else if p.is_dir() {
+                collect_rel(root, &format!("{rel}/{name}"), out);
+            }
         }
     }
 }

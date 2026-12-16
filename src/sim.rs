@@ -112,6 +112,10 @@ pub struct Sim {
     pub hud: Vec<HudCmd>,
     /// Sound effect names queued for the current tick (drained by the window player).
     pub audio: Vec<String>,
+    /// Skeletal animation state per entity: clip name, local time, speed.
+    pub anim_name: Vec<String>,
+    pub anim_time: Vec<f32>,
+    pub anim_speed: Vec<f32>,
     pub rng: u64,
     engine: Arc<Engine>,
     pub kill_y: f32,
@@ -136,6 +140,9 @@ impl Sim {
         let mut static_spheres: Vec<(V3, f32)> = vec![];
         let mut bodies = vec![];
         let mut scripts = vec![];
+        let mut anim_name = Vec::with_capacity(n);
+        let mut anim_time = Vec::with_capacity(n);
+        let mut anim_speed = Vec::with_capacity(n);
         let mut player = None;
 
         for (i, e) in scene.entities.iter().enumerate() {
@@ -156,6 +163,20 @@ impl Sim {
             if e.tags.iter().any(|t| t == "player") && player.is_none() {
                 player = Some(i);
             }
+            let (mut an, mut aspd) = (String::new(), 1.0f32);
+            for c in &e.components {
+                if let Component::Mesh { animation, anim_speed, .. } = c {
+                    if let Some(a) = animation {
+                        an = a.clone();
+                    }
+                    if let Some(sp) = anim_speed {
+                        aspd = *sp;
+                    }
+                }
+            }
+            anim_name.push(an);
+            anim_time.push(0.0);
+            anim_speed.push(aspd);
 
             // colliders
             let rb_kind = e.rigidbody().map(|r| r.0).unwrap_or("static");
@@ -202,10 +223,10 @@ impl Sim {
             }
 
             if let Some((module, props)) = e.script() {
-                let path = project.behaviours_dir().join(format!("{module}.rhai"));
-                let src = match std::fs::read_to_string(&path) {
-                    Ok(s) => s,
-                    Err(_) => bail!("behaviour `{module}` not found at {}", path.display()),
+                let rel = format!("behaviours/{module}.rhai");
+                let src = match project.read_text(&rel) {
+                    Some(s) => s,
+                    None => bail!("behaviour `{module}` not found at {rel}"),
                 };
                 let ast = match engine.compile(&src) {
                     Ok(a) => a,
@@ -254,6 +275,9 @@ impl Sim {
             particles: vec![],
             hud: vec![],
             audio: vec![],
+            anim_name,
+            anim_time,
+            anim_speed,
             rng: 0x9E37_79B9_7F4A_7C15,
             engine,
             kill_y: -30.0,
@@ -294,6 +318,10 @@ impl Sim {
         // per-tick transient channels
         self.hud.clear();
         self.audio.clear();
+        // advance skeletal animation clocks (deterministic)
+        for i in 0..self.anim_time.len() {
+            self.anim_time[i] += self.anim_speed[i] * dt;
+        }
 
         // 0. raycast world snapshot (shared by every script this tick)
         let ray_world = Arc::new(RayWorld {
@@ -368,6 +396,9 @@ impl Sim {
                 ray_world: ray_world.clone(),
                 hud: self.hud.clone(),
                 audio: self.audio.clone(),
+                anim_name: String::new(),
+                anim_reset: false,
+                anim_speed: self.anim_speed[me],
                 me,
                 events: vec![],
                 rng: self.rng,
@@ -409,6 +440,13 @@ impl Sim {
             self.flash = buf.flash;
             self.hud = std::mem::take(&mut buf.hud);
             self.audio = std::mem::take(&mut buf.audio);
+            if !buf.anim_name.is_empty() {
+                self.anim_name[me] = buf.anim_name.clone();
+                if buf.anim_reset {
+                    self.anim_time[me] = 0.0;
+                }
+            }
+            self.anim_speed[me] = buf.anim_speed;
             // scripts may inject inputs (autoplay); keep the changes
             for (k, v) in buf.input.iter() {
                 self.input.insert(k.clone(), *v);
@@ -458,6 +496,12 @@ impl Sim {
     }
 
     // ---- HUD / audio helpers used by native behaviours ----
+    pub fn play_anim(&mut self, i: usize, name: &str) {
+        if i < self.anim_name.len() {
+            self.anim_name[i] = name.to_string();
+            self.anim_time[i] = 0.0;
+        }
+    }
     pub fn sfx(&mut self, name: &str) {
         self.audio.push(name.to_string());
     }

@@ -2,7 +2,7 @@
 //! -> bloom chain -> ACES composite.
 #![allow(dead_code)]
 
-use crate::assets::{self, Model, TexImage};
+use crate::assets::{self, AnimChannel, Clip, Model, TexImage};
 use crate::font;
 use crate::math::*;
 use crate::mesh::{self, Vertex};
@@ -106,6 +106,24 @@ pub struct FrameUniform {
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Pod, Zeroable)]
+pub struct SkinnedVertex {
+    pub pos: [f32; 3],
+    pub normal: [f32; 3],
+    pub uv: [f32; 2],
+    pub joints: [f32; 4],
+    pub weights: [f32; 4],
+}
+
+/// One skinned mesh draw: single instance + its bone palette (evaluated on the CPU per frame).
+pub struct SkinnedDraw {
+    pub key: String,
+    pub inst: InstanceRaw,
+    pub palette: Vec<[[f32; 4]; 4]>,
+    pub cast_shadow: bool,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Pod, Zeroable)]
 pub struct ParticleRaw {
     pub pos_size: [f32; 4],
     pub color: [f32; 4],
@@ -131,11 +149,88 @@ pub struct RenderData {
     pub flash: [f32; 4],
     /// HUD quads (virtual 720p pixels, scaled by the renderer).
     pub hud: Vec<HudInstance>,
+    /// Skinned model draws (glTF skeletal animation).
+    pub skinned_draws: Vec<SkinnedDraw>,
     pub uniform: FrameUniform,
 }
 
+// ---------------------------------------------------------------------------
+// glTF skeletal animation sampling (CPU side, deterministic)
+// ---------------------------------------------------------------------------
+
+fn sample_channel(ch: &AnimChannel, t: f32, out: &mut [f32; 4], comps: usize) {
+    let n = ch.times.len();
+    if n == 0 {
+        return;
+    }
+    let (t0, t1, i0, i1) = if t <= ch.times[0] {
+        (ch.times[0], ch.times[0], 0usize, 0usize)
+    } else if t >= ch.times[n - 1] {
+        (ch.times[n - 1], ch.times[n - 1], n - 1, n - 1)
+    } else {
+        let (mut lo, mut hi) = (0usize, n - 1);
+        while hi - lo > 1 {
+            let mid = (lo + hi) / 2;
+            if ch.times[mid] <= t {
+                lo = mid;
+            } else {
+                hi = mid;
+            }
+        }
+        (ch.times[lo], ch.times[hi], lo, hi)
+    };
+    let w = if t1 > t0 { ((t - t0) / (t1 - t0)).clamp(0.0, 1.0) } else { 0.0 };
+    for c in 0..comps {
+        let a = ch.values[i0 * comps + c];
+        let b = ch.values[i1 * comps + c];
+        out[c] = a + (b - a) * w;
+    }
+}
+
+/// Evaluate all node world matrices at `time` for an optional clip (bind pose when None).
+fn pose_worlds(model: &Model, clip: Option<&Clip>, time: f32) -> Vec<Mat4> {
+    let n = model.nodes.len();
+    let mut lt: Vec<V3> = model.nodes.iter().map(|nd| nd.t).collect();
+    let mut lr: Vec<[f32; 4]> = model.nodes.iter().map(|nd| nd.r).collect();
+    let mut ls: Vec<V3> = model.nodes.iter().map(|nd| nd.s).collect();
+    if let Some(c) = clip {
+        for ch in &c.channels {
+            if ch.node >= n {
+                continue;
+            }
+            match ch.path {
+                0 => {
+                    let mut v = [0.0f32; 4];
+                    sample_channel(ch, time, &mut v, 3);
+                    lt[ch.node] = [v[0], v[1], v[2]];
+                }
+                1 => {
+                    let mut v = [0.0f32; 4];
+                    sample_channel(ch, time, &mut v, 4);
+                    let l = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2] + v[3] * v[3]).sqrt().max(1e-6);
+                    lr[ch.node] = [v[0] / l, v[1] / l, v[2] / l, v[3] / l];
+                }
+                _ => {
+                    let mut v = [0.0f32; 4];
+                    sample_channel(ch, time, &mut v, 3);
+                    ls[ch.node] = [v[0], v[1], v[2]];
+                }
+            }
+        }
+    }
+    let mut world = vec![Mat4::IDENTITY; n];
+    for &i in &model.eval_order {
+        let local = mat4_from_quat_scale_translation(lr[i], ls[i], lt[i]);
+        world[i] = match model.nodes[i].parent {
+            Some(p) => world[p].mul(&local),
+            None => local,
+        };
+    }
+    world
+}
+
 /// Build all per-frame render data (instances, lights, camera matrices) from the sim state.
-pub fn build_render(root: &Path, scene: &Scene, sim: &Sim, width: u32, height: u32) -> RenderData {
+pub fn build_render(project: &crate::project::Project, scene: &Scene, sim: &Sim, width: u32, height: u32) -> RenderData {
     let env = &scene.meta.environment;
     let rd = &scene.meta.render;
     let sun_dir = env.sun_dir();
@@ -198,6 +293,7 @@ pub fn build_render(root: &Path, scene: &Scene, sim: &Sim, width: u32, height: u
     let mut instances: HashMap<String, Vec<InstanceRaw>> = HashMap::new();
     let mut shadow_instances: HashMap<String, Vec<InstanceRaw>> = HashMap::new();
     let mut models: HashMap<String, Arc<Model>> = HashMap::new();
+    let mut skinned_draws: Vec<SkinnedDraw> = Vec::new();
     for (i, e) in scene.entities.iter().enumerate() {
         if !sim.active[i] {
             continue;
@@ -207,10 +303,30 @@ pub fn build_render(root: &Path, scene: &Scene, sim: &Sim, width: u32, height: u
 
         // imported model (GLB / OBJ): one instance per primitive, with its own material + texture
         if let Some(rel) = shape.strip_prefix("model:") {
-            let path = root.join(rel);
-            if let Ok(m) = assets::load_model_cached(&path) {
+            let loaded = if project.is_packed() {
+                match project.read_bytes(rel) {
+                    Some(bytes) => {
+                        let ext = rel.rsplit('.').next().unwrap_or("").to_ascii_lowercase();
+                        let stem = rel.rsplit('/').next().unwrap_or(rel).rsplit('.').next().unwrap_or("model").to_string();
+                        let dir = rel.rsplit_once('/').map(|(d, _)| d.to_string()).unwrap_or_default();
+                        let side = |n: &str| project.read_bytes(&format!("{dir}/{n}"));
+                        assets::load_model_cached_bytes(rel, &bytes, &ext, &stem, &side)
+                    }
+                    None => Err(anyhow::anyhow!("missing asset {rel}")),
+                }
+            } else {
+                assets::load_model_cached(&project.root.join(rel))
+            };
+            if let Ok(m) = loaded {
                 models.entry(shape.to_string()).or_insert_with(|| m.clone());
                 let em_override = sim.emissive_override[i];
+                // evaluate skeletal pose once per skinned entity
+                let skinned_worlds: Option<Vec<Mat4>> = if m.skinned {
+                    let clip = m.clips.iter().find(|c| c.name == sim.anim_name[i]).or_else(|| m.clips.first());
+                    Some(pose_worlds(&m, clip, sim.anim_time[i]))
+                } else {
+                    None
+                };
                 for (k, prim) in m.primitives.iter().enumerate() {
                     let key = format!("{shape}#{k}");
                     let pm = prim.material;
@@ -227,6 +343,20 @@ pub fn build_render(root: &Path, scene: &Scene, sim: &Sim, width: u32, height: u
                         emissive: [em[0], em[1], em[2], 0.0],
                         extra: [0.0, 0.0, 0.0, 0.0],
                     };
+                    if let (Some(skin_i), Some(worlds)) = (prim.skin, skinned_worlds.as_ref()) {
+                        if let Some(skin) = m.skins.get(skin_i) {
+                            // glTF: skinning matrices are globalJoint * inverseBindMatrix; the skinned mesh
+                            // node's own transform is ignored.
+                            let mut palette: Vec<[[f32; 4]; 4]> = Vec::with_capacity(skin.joints.len().min(64));
+                            for (j, &jn) in skin.joints.iter().enumerate().take(64) {
+                                let wj = worlds.get(jn).copied().unwrap_or(Mat4::IDENTITY);
+                                let ibm = skin.ibm.get(j).copied().unwrap_or(Mat4::IDENTITY);
+                                palette.push(*wj.mul(&ibm).cols());
+                            }
+                            skinned_draws.push(SkinnedDraw { key, inst, palette, cast_shadow });
+                        }
+                        continue;
+                    }
                     instances.entry(key.clone()).or_default().push(inst);
                     if cast_shadow {
                         shadow_instances.entry(key).or_default().push(inst);
@@ -299,7 +429,7 @@ pub fn build_render(root: &Path, scene: &Scene, sim: &Sim, width: u32, height: u
         }
     }
 
-    RenderData { instances, shadow_instances, models, particles, flash: sim.flash, hud, uniform }
+    RenderData { instances, shadow_instances, models, particles, flash: sim.flash, hud, skinned_draws, uniform }
 }
 
 // ---------------------------------------------------------------------------
@@ -349,6 +479,11 @@ pub struct Gpu {
     hud_pipeline: wgpu::RenderPipeline,
     hud_bind: wgpu::BindGroup,
     hud_ubo: wgpu::Buffer,
+    skinned_pipeline: wgpu::RenderPipeline,
+    skinned_shadow_pipeline: wgpu::RenderPipeline,
+    bone_layout: wgpu::BindGroupLayout,
+    skinned_meshes: HashMap<String, (wgpu::Buffer, wgpu::Buffer, u32)>,
+    bone_pool: Vec<(wgpu::Buffer, wgpu::BindGroup)>,
     bright_pipeline: wgpu::RenderPipeline,
     blur_pipeline: wgpu::RenderPipeline,
     composite_pipeline: wgpu::RenderPipeline,
@@ -640,6 +775,96 @@ impl Gpu {
                 bias: wgpu::DepthBiasState::default(),
             }),
             multisample: wgpu::MultisampleState { count: MSAA, mask: !0, alpha_to_coverage_enabled: false },
+            multiview: None,
+        });
+
+        // skinned mesh pipelines (glTF skinning): extra group(2) bone palette uniform
+        let bone_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("bones"),
+            entries: &[uniform_entry(0, wgpu::ShaderStages::VERTEX)],
+        });
+        let skinned_pl = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: Some("skinned_pl"),
+            bind_group_layouts: &[&frame_layout, &tex_layout, &bone_layout],
+            push_constant_ranges: &[],
+        });
+        let skinned_shadow_pl = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: Some("skinned_shadow_pl"),
+            bind_group_layouts: &[&shadow_layout, &tex_layout, &bone_layout],
+            push_constant_ranges: &[],
+        });
+        let skinned_vertex_layout = wgpu::VertexBufferLayout {
+            array_stride: std::mem::size_of::<SkinnedVertex>() as u64,
+            step_mode: wgpu::VertexStepMode::Vertex,
+            attributes: &[
+                wgpu::VertexAttribute { format: wgpu::VertexFormat::Float32x3, offset: 0, shader_location: 0 },
+                wgpu::VertexAttribute { format: wgpu::VertexFormat::Float32x3, offset: 12, shader_location: 1 },
+                wgpu::VertexAttribute { format: wgpu::VertexFormat::Float32x2, offset: 24, shader_location: 2 },
+                wgpu::VertexAttribute { format: wgpu::VertexFormat::Float32x4, offset: 32, shader_location: 11 },
+                wgpu::VertexAttribute { format: wgpu::VertexFormat::Float32x4, offset: 48, shader_location: 12 },
+            ],
+        };
+        let skinned_pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some("skinned_pipeline"),
+            layout: Some(&skinned_pl),
+            vertex: wgpu::VertexState {
+                module: &mesh_shader,
+                entry_point: "vs_skinned",
+                compilation_options: Default::default(),
+                buffers: &[skinned_vertex_layout.clone(), instance_layout.clone()],
+            },
+            fragment: Some(wgpu::FragmentState {
+                module: &mesh_shader,
+                entry_point: "fs_main",
+                compilation_options: Default::default(),
+                targets: &[Some(wgpu::ColorTargetState { format: wgpu::TextureFormat::Rgba16Float, blend: None, write_mask: wgpu::ColorWrites::ALL })],
+            }),
+            primitive: wgpu::PrimitiveState {
+                topology: wgpu::PrimitiveTopology::TriangleList,
+                strip_index_format: None,
+                front_face: wgpu::FrontFace::Ccw,
+                cull_mode: None,
+                unclipped_depth: false,
+                polygon_mode: wgpu::PolygonMode::Fill,
+                conservative: false,
+            },
+            depth_stencil: Some(wgpu::DepthStencilState {
+                format: wgpu::TextureFormat::Depth32Float,
+                depth_write_enabled: true,
+                depth_compare: wgpu::CompareFunction::Less,
+                stencil: wgpu::StencilState::default(),
+                bias: wgpu::DepthBiasState::default(),
+            }),
+            multisample: wgpu::MultisampleState { count: MSAA, mask: !0, alpha_to_coverage_enabled: false },
+            multiview: None,
+        });
+        let skinned_shadow_pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some("skinned_shadow_pipeline"),
+            layout: Some(&skinned_shadow_pl),
+            vertex: wgpu::VertexState {
+                module: &shadow_shader,
+                entry_point: "vs_skinned",
+                compilation_options: Default::default(),
+                buffers: &[skinned_vertex_layout.clone(), instance_layout.clone()],
+            },
+            fragment: None,
+            primitive: wgpu::PrimitiveState {
+                topology: wgpu::PrimitiveTopology::TriangleList,
+                strip_index_format: None,
+                front_face: wgpu::FrontFace::Ccw,
+                cull_mode: None,
+                unclipped_depth: false,
+                polygon_mode: wgpu::PolygonMode::Fill,
+                conservative: false,
+            },
+            depth_stencil: Some(wgpu::DepthStencilState {
+                format: wgpu::TextureFormat::Depth32Float,
+                depth_write_enabled: true,
+                depth_compare: wgpu::CompareFunction::Less,
+                stencil: wgpu::StencilState::default(),
+                bias: wgpu::DepthBiasState { constant: 2, slope_scale: 2.0, clamp: 0.0 },
+            }),
+            multisample: wgpu::MultisampleState::default(),
             multiview: None,
         });
 
@@ -942,6 +1167,11 @@ impl Gpu {
             hud_pipeline,
             hud_bind,
             hud_ubo,
+            skinned_pipeline,
+            skinned_shadow_pipeline,
+            bone_layout,
+            skinned_meshes: HashMap::new(),
+            bone_pool: Vec::new(),
             bright_pipeline,
             blur_pipeline,
             composite_pipeline,
@@ -1201,6 +1431,75 @@ impl Gpu {
             let bytes: Vec<u8> = bytemuck::cast_slice(&data.hud).to_vec();
             self.upload_bytes("hud", &bytes);
         }
+        // skinned draws: mesh buffers (lazy), bone palettes (pool), per-draw instance buffers
+        for (di, draw) in data.skinned_draws.iter().enumerate() {
+            if !self.skinned_meshes.contains_key(&draw.key) {
+                if let Some((shape, kidx)) = draw.key.rsplit_once('#') {
+                    if let (Some(model), Ok(k)) = (data.models.get(shape), kidx.parse::<usize>()) {
+                        if let Some(prim) = model.primitives.get(k) {
+                            if let (Some(joints), Some(weights)) = (&prim.joints, &prim.weights) {
+                                let sv: Vec<SkinnedVertex> = prim
+                                    .mesh
+                                    .vertices
+                                    .iter()
+                                    .enumerate()
+                                    .map(|(vi, v)| {
+                                        let j = joints.get(vi).copied().unwrap_or([0, 0, 0, 0]);
+                                        let w = weights.get(vi).copied().unwrap_or([1.0, 0.0, 0.0, 0.0]);
+                                        SkinnedVertex {
+                                            pos: v.pos,
+                                            normal: v.normal,
+                                            uv: v.uv,
+                                            joints: [j[0] as f32, j[1] as f32, j[2] as f32, j[3] as f32],
+                                            weights: w,
+                                        }
+                                    })
+                                    .collect();
+                                let vb = self.device.create_buffer(&wgpu::BufferDescriptor {
+                                    label: Some("skin_vb"),
+                                    size: (sv.len() * std::mem::size_of::<SkinnedVertex>()).max(4) as u64,
+                                    usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
+                                    mapped_at_creation: false,
+                                });
+                                self.queue.write_buffer(&vb, 0, bytemuck::cast_slice(&sv));
+                                let ib = self.device.create_buffer(&wgpu::BufferDescriptor {
+                                    label: Some("skin_ib"),
+                                    size: (prim.mesh.indices.len() * 4).max(4) as u64,
+                                    usage: wgpu::BufferUsages::INDEX | wgpu::BufferUsages::COPY_DST,
+                                    mapped_at_creation: false,
+                                });
+                                self.queue.write_buffer(&ib, 0, bytemuck::cast_slice(&prim.mesh.indices));
+                                self.skinned_meshes.insert(draw.key.clone(), (vb, ib, prim.mesh.indices.len() as u32));
+                            }
+                        }
+                    }
+                }
+            }
+            while self.bone_pool.len() <= di {
+                let buf = self.device.create_buffer(&wgpu::BufferDescriptor {
+                    label: Some("bones_ubo"),
+                    size: 64 * 64,
+                    usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+                    mapped_at_creation: false,
+                });
+                let bg = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+                    label: Some("bones_bind"),
+                    layout: &self.bone_layout,
+                    entries: &[wgpu::BindGroupEntry { binding: 0, resource: buf.as_entire_binding() }],
+                });
+                self.bone_pool.push((buf, bg));
+            }
+            let mut flat: Vec<f32> = Vec::with_capacity(64 * 16);
+            for m in draw.palette.iter().take(64) {
+                for col in m.iter() {
+                    flat.extend_from_slice(col);
+                }
+            }
+            flat.resize(64 * 16, 0.0);
+            self.queue.write_buffer(&self.bone_pool[di].0, 0, bytemuck::cast_slice(&flat));
+            let bytes: Vec<u8> = bytemuck::cast_slice(&[draw.inst]).to_vec();
+            self.upload_bytes(&format!("skinst:{di}"), &bytes);
+        }
 
         let mut enc = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("frame") });
         let t = self.targets.as_ref().unwrap();
@@ -1231,6 +1530,21 @@ impl Gpu {
                 pass.set_vertex_buffer(1, self.inst_bufs[&format!("shadow:{k}")].slice(..));
                 pass.set_index_buffer(ib.slice(..), wgpu::IndexFormat::Uint32);
                 pass.draw_indexed(0..*count, 0, 0..list.len() as u32);
+            }
+            for (di, draw) in data.skinned_draws.iter().enumerate() {
+                if !draw.cast_shadow || di >= self.bone_pool.len() {
+                    continue;
+                }
+                let Some((vb, ib, count)) = self.skinned_meshes.get(&draw.key) else { continue };
+                let Some(inst) = self.inst_bufs.get(&format!("skinst:{di}")) else { continue };
+                pass.set_pipeline(&self.skinned_shadow_pipeline);
+                pass.set_bind_group(0, &self.shadow_bind, &[]);
+                pass.set_bind_group(1, &self.white_bind, &[]);
+                pass.set_bind_group(2, &self.bone_pool[di].1, &[]);
+                pass.set_vertex_buffer(0, vb.slice(..));
+                pass.set_vertex_buffer(1, inst.slice(..));
+                pass.set_index_buffer(ib.slice(..), wgpu::IndexFormat::Uint32);
+                pass.draw_indexed(0..*count, 0, 0..1);
             }
         }
 
@@ -1266,6 +1580,21 @@ impl Gpu {
                 pass.set_vertex_buffer(1, self.inst_bufs[k].slice(..));
                 pass.set_index_buffer(ib.slice(..), wgpu::IndexFormat::Uint32);
                 pass.draw_indexed(0..*count, 0, 0..list.len() as u32);
+            }
+            for (di, draw) in data.skinned_draws.iter().enumerate() {
+                if di >= self.bone_pool.len() {
+                    continue;
+                }
+                let Some((vb, ib, count)) = self.skinned_meshes.get(&draw.key) else { continue };
+                let Some(inst) = self.inst_bufs.get(&format!("skinst:{di}")) else { continue };
+                pass.set_pipeline(&self.skinned_pipeline);
+                pass.set_bind_group(0, &self.frame_bind, &[]);
+                pass.set_bind_group(1, self.tex_binds.get(&draw.key).unwrap_or(&self.white_bind), &[]);
+                pass.set_bind_group(2, &self.bone_pool[di].1, &[]);
+                pass.set_vertex_buffer(0, vb.slice(..));
+                pass.set_vertex_buffer(1, inst.slice(..));
+                pass.set_index_buffer(ib.slice(..), wgpu::IndexFormat::Uint32);
+                pass.draw_indexed(0..*count, 0, 0..1);
             }
             if !data.particles.is_empty() {
                 if let Some(pb) = self.inst_bufs.get("particles") {

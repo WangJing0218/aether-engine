@@ -665,9 +665,9 @@ fn dispatch(sess: &mut Session, name: &str, args: &Value) -> Result<Value> {
                 Some(p) => PathBuf::from(p),
                 None => sess.shots_dir.join(format!("shot_{tick:05}.png")),
             };
-            let root = sess.project.root.clone();
+            let project = sess.project.clone();
             let gpu = sess.ensure_gpu()?;
-            headless::shot_to_png(&root, gpu, &scene, &sim_clone, width, height, &out)?;
+            headless::shot_to_png(&project, gpu, &scene, &sim_clone, width, height, &out)?;
             let bytes = std::fs::read(&out)?;
             Ok(json!({
                 "content": [

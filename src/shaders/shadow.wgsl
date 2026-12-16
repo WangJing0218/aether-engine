@@ -46,3 +46,23 @@ fn vs_main(v: VIn, i: Inst) -> @builtin(position) vec4<f32> {
     let world = (model * vec4<f32>(v.position, 1.0)).xyz;
     return frame.light_view_proj * vec4<f32>(world, 1.0);
 }
+
+struct SIn {
+    @location(0) position: vec3<f32>,
+    @location(1) normal: vec3<f32>,
+    @location(2) uv: vec2<f32>,
+    @location(11) joints: vec4<f32>,
+    @location(12) weights: vec4<f32>,
+};
+
+@group(2) @binding(0) var<uniform> bones: array<mat4x4<f32>, 64>;
+
+@vertex
+fn vs_skinned(v: SIn, i: Inst) -> @builtin(position) vec4<f32> {
+    let j = vec4<i32>(i32(v.joints.x), i32(v.joints.y), i32(v.joints.z), i32(v.joints.w));
+    let sk = bones[j.x] * v.weights.x + bones[j.y] * v.weights.y + bones[j.z] * v.weights.z + bones[j.w] * v.weights.w;
+    let local = sk * vec4<f32>(v.position, 1.0);
+    let model = mat4x4<f32>(i.m0, i.m1, i.m2, i.m3);
+    let world = (model * vec4<f32>(local.xyz, 1.0)).xyz;
+    return frame.light_view_proj * vec4<f32>(world, 1.0);
+}

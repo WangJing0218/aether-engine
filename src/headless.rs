@@ -330,8 +330,8 @@ pub fn profile(project: &Project, scene: Option<&str>, ticks: u32) -> Result<Val
 }
 
 /// Render the current sim state of a project/scene to a PNG.
-pub fn shot_to_png(root: &Path, gpu: &mut Gpu, scene: &Scene, sim: &Sim, width: u32, height: u32, path: &Path) -> Result<()> {
-    let data: RenderData = render::build_render(root, scene, sim, width, height);
+pub fn shot_to_png(project: &Project, gpu: &mut Gpu, scene: &Scene, sim: &Sim, width: u32, height: u32, path: &Path) -> Result<()> {
+    let data: RenderData = render::build_render(project, scene, sim, width, height);
     render::render_to_png(gpu, &data, width, height, path)
 }
 

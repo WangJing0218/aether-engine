@@ -82,6 +82,43 @@ fn vs_main(v: VIn, i: Inst) -> VOut {
     return o;
 }
 
+// ---- skinned variant (glTF joints/weights, up to 64 bones in a uniform palette) ----
+struct SIn {
+    @location(0) position: vec3<f32>,
+    @location(1) normal: vec3<f32>,
+    @location(2) uv: vec2<f32>,
+    @location(11) joints: vec4<f32>,
+    @location(12) weights: vec4<f32>,
+};
+
+@group(2) @binding(0) var<uniform> bones: array<mat4x4<f32>, 64>;
+
+@vertex
+fn vs_skinned(v: SIn, i: Inst) -> VOut {
+    let j = vec4<i32>(i32(v.joints.x), i32(v.joints.y), i32(v.joints.z), i32(v.joints.w));
+    let sk = bones[j.x] * v.weights.x + bones[j.y] * v.weights.y + bones[j.z] * v.weights.z + bones[j.w] * v.weights.w;
+    let local = sk * vec4<f32>(v.position, 1.0);
+    let ln = (sk * vec4<f32>(v.normal, 0.0)).xyz;
+    let model = mat4x4<f32>(i.m0, i.m1, i.m2, i.m3);
+    let world = (model * vec4<f32>(local.xyz, 1.0)).xyz;
+    let sx = max(length(i.m0.xyz), 1e-5);
+    let sy = max(length(i.m1.xyz), 1e-5);
+    let sz = max(length(i.m2.xyz), 1e-5);
+    let r = mat3x3<f32>(i.m0.xyz / sx, i.m1.xyz / sy, i.m2.xyz / sz);
+    let n = normalize(r * (ln / vec3<f32>(sx, sy, sz)));
+    var o: VOut;
+    o.clip = frame.view_proj * vec4<f32>(world, 1.0);
+    o.world = world;
+    o.normal = n;
+    o.uv = v.uv;
+    o.color = i.color;
+    o.params = i.params;
+    o.emissive = i.emissive;
+    o.shadow = frame.light_view_proj * vec4<f32>(world, 1.0);
+    o.extra = i.extra;
+    return o;
+}
+
 fn sky_color(dir: vec3<f32>) -> vec3<f32> {
     let sd = normalize(frame.sun_dir.xyz);
     let t = dir.y;

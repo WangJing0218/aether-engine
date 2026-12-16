@@ -1,6 +1,6 @@
 # Aether Engine — 0.2.0-preview (pre-1.0)
 
-[中文 README](README.md) · [Engine comparison (CN)](docs/COMPARISON.md) · [AI pipeline evaluation (CN)](docs/AI_PIPELINE_EVAL.md) · [Optimization roadmap (CN)](docs/OPTIMIZATION.md)
+[中文 README](README.md) · [Engine comparison (CN)](docs/COMPARISON.md) · [AI pipeline evaluation (CN)](docs/AI_PIPELINE_EVAL.md) · [Assets & anti-decompile export (CN)](docs/ASSETS_AND_PROTECTION.md) · [Optimization roadmap (CN)](docs/OPTIMIZATION.md)
 
 > **Versioning**: the initial public commit is a prototype snapshot and does **not** count as v1.0.
 > This is a pre-1.0 preview; v1.0 will be tagged once the feature set is complete (gates listed in `docs/COMPARISON.md` §9).
@@ -27,6 +27,15 @@ step the simulation, capture frames as images, run an autoplay critic and verify
 - **Audio**: procedural WAV synth in Rust (jump/coin/brick/shoot/hit/explode/win/...) played through winmm; `ctx.sfx(name)`.
 - **Hot reload**: `aether run` watches scenes/behaviours/assets and rebuilds the simulation on change.
 - **Profiling**: `aether profile [dir] --ticks N` and MCP `play_profile` (ms/tick, ticks/s, realtime headroom).
+- **Skeletal animation**: glTF skins + animation clips (translation/rotation/scale, linear), 64-bone GPU palette,
+  deterministic clip clock, `ctx.play_anim("Run")` / `ctx.anim_speed(x)`; skinned shadows.
+  Samples: Fox (Survey/Run/Walk), CesiumMan (walk), BrainStem, DamagedHelmet (PBR).
+- **`showcase` template**: a Unity/Godot-style demo scene that moves — skinned fox circling with clip switching,
+  walking CesiumMan, PBR helmet turntable, robot/duck/trees, stage lights + HUD.
+- **Protected single-file export**: `aether export` encrypts scenes/scripts/assets with AES-256-GCM
+  (per-build salt, per-file nonce) and appends the pack to `Game.exe`; the output folder contains only the
+  executable, decrypted in memory at runtime (`Game.exe --shot/--info/--validate`). `--plain` keeps the old
+  loose export for debugging. See `docs/ASSETS_AND_PROTECTION.md`.
 - Full AI-pipeline evaluation vs Unity/Unreal/Godot/Talos: `docs/AI_PIPELINE_EVAL.md` (Chinese).
 
 ## 9 playable / showcase projects
@@ -42,6 +51,7 @@ step the simulation, capture frames as images, run an autoplay critic and verify
 | Sky Flap | flappy, fixed side view | sun, clouds, layered ground | 1043 ticks |
 | Chain Reaction | physics sandbox | crates, bouncy balls, shockwave landings | 156 ticks |
 | Hoshino Stage | anime idol showcase | 45-part chibi character, procedural dance | demo |
+| Model Showcase | animated asset showcase | skinned fox clips, CesiumMan walk, PBR helmet, robot/duck/trees | demo |
 
 ## Quick start
 

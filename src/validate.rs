@@ -211,15 +211,25 @@ pub fn validate_value(project: &Project, scene: &Value) -> Vec<Finding> {
                     meshes += 1;
                     let shape = c.get("shape").and_then(|s| s.as_str()).unwrap_or("");
                     if let Some(rel) = shape.strip_prefix("model:") {
-                        let path = project.root.join(rel);
-                        if rel.is_empty() || !path.is_file() {
+                        if rel.is_empty() || !project.file_exists(rel) {
                             out.push(
-                                Finding::err("AE117", format!("`{at}`: model `{rel}` not found (expected {})", path.display()))
+                                Finding::err("AE117", format!("`{at}`: model `{rel}` not found (expected {})", project.root.join(rel).display()))
                                     .with_entity(&eid)
                                     .with_hint("import it with asset_import / `aether import-model`"),
                             );
-                        } else if let Err(e) = crate::assets::load_model_cached(&path) {
-                            out.push(Finding::err("AE118", format!("`{at}`: model `{rel}` failed to parse: {e:#}")).with_entity(&eid));
+                        } else if let Some(bytes) = project.read_bytes(rel) {
+                            let ext = rel.rsplit('.').next().unwrap_or("").to_ascii_lowercase();
+                            let stem = rel.rsplit('/').next().unwrap_or(rel).rsplit('.').next().unwrap_or("model").to_string();
+                            let dir = rel.rsplit_once('/').map(|(d, _)| d.to_string()).unwrap_or_default();
+                            let side = |n: &str| project.read_bytes(&format!("{dir}/{n}"));
+                            let res = if project.is_packed() {
+                                crate::assets::load_model_cached_bytes(rel, &bytes, &ext, &stem, &side)
+                            } else {
+                                crate::assets::load_model_cached(&project.root.join(rel))
+                            };
+                            if let Err(e) = res {
+                                out.push(Finding::err("AE118", format!("`{at}`: model `{rel}` failed to parse: {e:#}")).with_entity(&eid));
+                            }
                         }
                     } else if !SHAPES.contains(&shape) {
                         out.push(Finding::err("AE102", format!("`{at}`: unknown shape `{shape}`")).with_entity(&eid).with_hint("use one of: box, sphere, plane, cylinder, cone, torus, pyramid, octa, or model:<path>.glb"));
@@ -282,14 +292,14 @@ pub fn validate_value(project: &Project, scene: &Value) -> Vec<Finding> {
                     if module.is_empty() {
                         out.push(Finding::err("AE104", format!("`{at}`: script.module is required")).with_entity(&eid));
                     } else {
-                        let path = project.behaviours_dir().join(format!("{module}.rhai"));
-                        match std::fs::read_to_string(&path) {
-                            Err(_) => out.push(
+                        let rel = format!("behaviours/{module}.rhai");
+                        match project.read_text(&rel) {
+                            None => out.push(
                                 Finding::err("AE105", format!("`{at}`: behaviour `{module}` not found at behaviours/{module}.rhai"))
                                     .with_entity(&eid)
                                     .with_hint("create it with behaviour_write"),
                             ),
-                            Ok(src) => {
+                            Some(src) => {
                                 if let Err(err) = crate::script::compile_check(&src) {
                                     out.push(
                                         Finding::err("AE110", format!("`{at}`: behaviour `{module}` does not compile: {err}"))

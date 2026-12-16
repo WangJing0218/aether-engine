@@ -38,6 +38,42 @@ pub struct ModelPrimitive {
     pub mesh: MeshData,
     pub material: ModelMaterial,
     pub texture: Option<TexImage>,
+    /// Skinning data for glTF skinned primitives (vertex space = mesh node local space).
+    pub joints: Option<Vec<[u16; 4]>>,
+    pub weights: Option<Vec<[f32; 4]>>,
+    pub skin: Option<usize>,
+    pub mesh_node: Option<usize>,
+}
+
+/// glTF node (local TRS); `parent` links form the hierarchy used for animation & skinning.
+#[derive(Clone, Debug)]
+pub struct NodeDef {
+    pub parent: Option<usize>,
+    pub t: V3,
+    pub r: [f32; 4],
+    pub s: V3,
+}
+
+#[derive(Clone, Debug)]
+pub struct Skin {
+    pub joints: Vec<usize>,
+    pub ibm: Vec<Mat4>,
+}
+
+#[derive(Clone, Debug)]
+pub struct AnimChannel {
+    pub node: usize,
+    /// 0 translation, 1 rotation (quat), 2 scale
+    pub path: u8,
+    pub times: Vec<f32>,
+    pub values: Vec<f32>,
+}
+
+#[derive(Clone, Debug)]
+pub struct Clip {
+    pub name: String,
+    pub duration: f32,
+    pub channels: Vec<AnimChannel>,
 }
 
 pub struct Model {
@@ -49,6 +85,13 @@ pub struct Model {
     pub vertices: usize,
     pub triangles: usize,
     pub bytes: usize,
+    // --- skeletal animation (glTF) ---
+    pub skinned: bool,
+    pub nodes: Vec<NodeDef>,
+    /// Node indices ordered parents-before-children.
+    pub eval_order: Vec<usize>,
+    pub skins: Vec<Skin>,
+    pub clips: Vec<Clip>,
 }
 
 impl Model {
@@ -76,17 +119,24 @@ pub fn load_model(path: &Path) -> Result<Model> {
     let bytes = std::fs::read(path).with_context(|| format!("cannot read model {}", path.display()))?;
     let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
     let name = path.file_stem().and_then(|s| s.to_str()).unwrap_or("model").to_string();
-    let mut model = match ext.as_str() {
-        "glb" => parse_glb(&bytes).with_context(|| format!("parse GLB {}", path.display()))?,
+    let base = path.parent().unwrap_or_else(|| Path::new(".")).to_path_buf();
+    let side = move |n: &str| std::fs::read(base.join(n)).ok();
+    load_model_bytes(&bytes, &ext, &name, &side).with_context(|| format!("parse model {}", path.display()))
+}
+
+/// Parse a model from memory (used by both the disk loader and the encrypted pack runtime).
+/// `side` resolves sidecar files (OBJ .mtl / textures) relative to the model.
+pub fn load_model_bytes(bytes: &[u8], ext: &str, name: &str, side: &dyn Fn(&str) -> Option<Vec<u8>>) -> Result<Model> {
+    let mut model = match ext {
+        "glb" => parse_glb(bytes)?,
         "obj" => {
-            let text = String::from_utf8_lossy(&bytes);
-            let base = path.parent().unwrap_or_else(|| Path::new("."));
-            parse_obj(&text, base).with_context(|| format!("parse OBJ {}", path.display()))?
+            let text = String::from_utf8_lossy(bytes);
+            parse_obj(&text, side)?
         }
         "gltf" => bail!("plain .gltf is not supported yet — export as .glb (single file) or .obj"),
         other => bail!("unsupported model format `.{other}` (supported: .glb, .obj)"),
     };
-    model.name = name;
+    model.name = name.to_string();
     model.bytes = bytes.len();
     finalize(&mut model);
     Ok(model)
@@ -108,6 +158,21 @@ pub fn load_model_cached(path: &Path) -> Result<Arc<Model>> {
     }
     let model = Arc::new(load_model(path)?);
     cache.lock().unwrap().insert(key, (stamp, model.clone()));
+    Ok(model)
+}
+
+/// Cached parse for in-memory bytes (pack mode): keyed by asset path + byte length.
+pub fn load_model_cached_bytes(key: &str, bytes: &[u8], ext: &str, name: &str, side: &dyn Fn(&str) -> Option<Vec<u8>>) -> Result<Arc<Model>> {
+    let stamp = bytes.len() as u64;
+    let cache_key = format!("mem:{key}");
+    let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+    if let Some((s, m)) = cache.lock().unwrap().get(&cache_key) {
+        if *s == stamp {
+            return Ok(m.clone());
+        }
+    }
+    let model = Arc::new(load_model_bytes(bytes, ext, name, side)?);
+    cache.lock().unwrap().insert(cache_key, (stamp, model.clone()));
     Ok(model)
 }
 
@@ -137,6 +202,9 @@ pub fn summarize(model: &Model) -> Value {
         "materials": prims,
         "bounds": { "min": model.bounds_min, "max": model.bounds_max, "size": model.bounds_size(), "center": model.bounds_center() },
         "suggestedColliderSize": model.bounds_size(),
+        "skinned": model.skinned,
+        "joints": model.skins.iter().map(|s| s.joints.len()).max().unwrap_or(0),
+        "clips": model.clips.iter().map(|c| json!({"name": c.name, "duration": c.duration, "channels": c.channels.len()})).collect::<Vec<_>>(),
     })
 }
 
@@ -164,6 +232,9 @@ fn finalize(model: &mut Model) {
     model.bounds_max = mx;
     model.vertices = vcount;
     model.triangles = tcount;
+    if model.primitives.iter().any(|p| p.skin.is_some()) {
+        model.skinned = true;
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -208,53 +279,140 @@ fn parse_glb(bytes: &[u8]) -> Result<Model> {
         vertices: 0,
         triangles: 0,
         bytes: 0,
+        skinned: false,
+        nodes: vec![],
+        eval_order: vec![],
+        skins: vec![],
+        clips: vec![],
     };
 
-    // scene roots
-    let mut roots: Vec<u64> = vec![];
-    if let Some(scenes) = json.get("scenes").and_then(|s| s.as_array()) {
-        let si = json.get("scene").and_then(|v| v.as_u64()).unwrap_or(0) as usize;
-        if let Some(nodes) = scenes.get(si).and_then(|s| s.get("nodes")).and_then(|n| n.as_array()) {
-            roots = nodes.iter().filter_map(|v| v.as_u64()).collect();
-        }
-    }
-    if roots.is_empty() {
-        if let Some(nodes) = json.get("nodes").and_then(|n| n.as_array()) {
-            // treat every node that is not referenced as a child as a root
-            let mut child = vec![false; nodes.len()];
-            for n in nodes {
-                if let Some(cs) = n.get("children").and_then(|c| c.as_array()) {
-                    for c in cs {
-                        if let Some(ci) = c.as_u64() {
-                            if (ci as usize) < child.len() {
-                                child[ci as usize] = true;
-                            }
-                        }
+    // ---- nodes & hierarchy ----
+    let nodes_json = json.get("nodes").and_then(|n| n.as_array()).cloned().unwrap_or_default();
+    let ncount = nodes_json.len();
+    let mut parent: Vec<Option<usize>> = vec![None; ncount];
+    for (i, n) in nodes_json.iter().enumerate() {
+        if let Some(cs) = n.get("children").and_then(|c| c.as_array()) {
+            for c in cs {
+                if let Some(ci) = c.as_u64() {
+                    if (ci as usize) < ncount {
+                        parent[ci as usize] = Some(i);
                     }
                 }
             }
-            roots = nodes.iter().enumerate().filter(|(i, _)| !child[*i]).map(|(i, _)| i as u64).collect();
         }
     }
-    if roots.is_empty() && json.get("meshes").is_some() {
-        roots.push(u64::MAX); // mesh-only file
+    let mut nodes: Vec<NodeDef> = Vec::with_capacity(ncount);
+    for (i, n) in nodes_json.iter().enumerate() {
+        let (t, r, s) = node_trs(n);
+        nodes.push(NodeDef { parent: parent[i], t, r, s });
     }
-
-    let mut visited = 0usize;
-    for r in roots {
-        if r == u64::MAX {
-            if let Some(meshes) = json.get("meshes").and_then(|m| m.as_array()) {
-                for mi in 0..meshes.len() {
-                    g.add_mesh(mi as u64, &Mat4::IDENTITY, &mut out.primitives)?;
+    // parents-before-children order (roots first)
+    let mut eval_order: Vec<usize> = vec![];
+    let mut stack: Vec<usize> = (0..ncount).filter(|&i| parent[i].is_none()).collect();
+    stack.reverse();
+    while let Some(i) = stack.pop() {
+        eval_order.push(i);
+        if let Some(cs) = nodes_json[i].get("children").and_then(|c| c.as_array()) {
+            for c in cs.iter().rev() {
+                if let Some(ci) = c.as_u64() {
+                    stack.push(ci as usize);
                 }
             }
-        } else {
-            g.visit_node(r, &Mat4::IDENTITY, &mut out.primitives, &mut visited)?;
+        }
+    }
+    // world matrices at bind pose
+    let mut world: Vec<Mat4> = vec![Mat4::IDENTITY; ncount];
+    for &i in &eval_order {
+        let local = mat4_from_quat_scale_translation(nodes[i].r, nodes[i].s, nodes[i].t);
+        world[i] = match nodes[i].parent {
+            Some(p) => world[p].mul(&local),
+            None => local,
+        };
+    }
+
+    // ---- skins ----
+    if let Some(sk) = json.get("skins").and_then(|s| s.as_array()) {
+        for sdef in sk {
+            let joints: Vec<usize> = sdef
+                .get("joints")
+                .and_then(|j| j.as_array())
+                .map(|a| a.iter().filter_map(|v| v.as_u64()).map(|v| v as usize).collect())
+                .unwrap_or_default();
+            let ibm: Vec<Mat4> = match sdef.get("inverseBindMatrices").and_then(|v| v.as_u64()) {
+                Some(acc) => {
+                    let f = g.accessor_f32(acc, 16)?;
+                    f.chunks(16)
+                        .map(|c| Mat4([[c[0], c[1], c[2], c[3]], [c[4], c[5], c[6], c[7]], [c[8], c[9], c[10], c[11]], [c[12], c[13], c[14], c[15]]]))
+                        .collect()
+                }
+                None => vec![Mat4::IDENTITY; joints.len()],
+            };
+            if joints.len() > 64 {
+                bail!("skin has {} joints; the engine supports at most 64", joints.len());
+            }
+            out.skins.push(Skin { joints, ibm });
+        }
+    }
+
+    // ---- animations ----
+    if let Some(an) = json.get("animations").and_then(|a| a.as_array()) {
+        for (ci, adef) in an.iter().enumerate() {
+            let mut channels = vec![];
+            let mut duration = 0.0f32;
+            if let (Some(chs), Some(samps)) = (adef.get("channels").and_then(|c| c.as_array()), adef.get("samplers").and_then(|s| s.as_array())) {
+                for ch in chs {
+                    let Some(si) = ch.get("sampler").and_then(|v| v.as_u64()) else { continue };
+                    let Some(node) = ch.pointer("/target/node").and_then(|v| v.as_u64()) else { continue };
+                    let path = match ch.pointer("/target/path").and_then(|v| v.as_str()).unwrap_or("") {
+                        "translation" => 0u8,
+                        "rotation" => 1,
+                        "scale" => 2,
+                        _ => continue,
+                    };
+                    let Some(sdef) = samps.get(si as usize) else { continue };
+                    let (Some(inp), Some(outp)) = (sdef.get("input").and_then(|v| v.as_u64()), sdef.get("output").and_then(|v| v.as_u64())) else { continue };
+                    let times = g.accessor_f32(inp, 1)?;
+                    let comps = if path == 1 { 4 } else { 3 };
+                    let mut values = g.accessor_f32(outp, comps)?;
+                    if times.is_empty() || values.len() < times.len() * comps {
+                        continue;
+                    }
+                    values.truncate(times.len() * comps);
+                    if let Some(&last) = times.last() {
+                        if last > duration {
+                            duration = last;
+                        }
+                    }
+                    channels.push(AnimChannel { node: node as usize, path, times, values });
+                }
+            }
+            let name = adef.get("name").and_then(|v| v.as_str()).map(|s| s.to_string()).unwrap_or_else(|| format!("anim{ci}"));
+            out.clips.push(Clip { name, duration, channels });
+        }
+    }
+
+    // ---- meshes (in hierarchy order) ----
+    if ncount == 0 {
+        // mesh-only file
+        if let Some(meshes) = json.get("meshes").and_then(|m| m.as_array()) {
+            for mi in 0..meshes.len() {
+                g.add_mesh(mi as u64, &Mat4::IDENTITY, None, None, &mut out.primitives)?;
+            }
+        }
+    } else {
+        for &ni in &eval_order {
+            let node = &nodes_json[ni];
+            let Some(mi) = node.get("mesh").and_then(|v| v.as_u64()) else { continue };
+            let skin_idx = node.get("skin").and_then(|v| v.as_u64()).map(|v| v as usize);
+            g.add_mesh(mi, &world[ni], Some(ni), skin_idx, &mut out.primitives)?;
         }
     }
     if out.primitives.is_empty() {
         bail!("GLB contains no triangle geometry");
     }
+    out.skinned = out.primitives.iter().any(|p| p.skin.is_some());
+    out.nodes = nodes;
+    out.eval_order = eval_order;
     Ok(out)
 }
 
@@ -264,29 +422,7 @@ struct GltfCtx<'a> {
 }
 
 impl<'a> GltfCtx<'a> {
-    fn visit_node(&self, idx: u64, parent: &Mat4, out: &mut Vec<ModelPrimitive>, visited: &mut usize) -> Result<()> {
-        if *visited > 4096 {
-            bail!("node hierarchy too deep or cyclic");
-        }
-        *visited += 1;
-        let nodes = self.json.get("nodes").and_then(|n| n.as_array()).ok_or_else(|| anyhow!("GLB has no nodes"))?;
-        let node = nodes.get(idx as usize).ok_or_else(|| anyhow!("bad node index {idx}"))?;
-        let local = node_matrix(node);
-        let world = parent.mul(&local);
-        if let Some(mi) = node.get("mesh").and_then(|m| m.as_u64()) {
-            self.add_mesh(mi, &world, out)?;
-        }
-        if let Some(children) = node.get("children").and_then(|c| c.as_array()) {
-            for c in children {
-                if let Some(ci) = c.as_u64() {
-                    self.visit_node(ci, &world, out, visited)?;
-                }
-            }
-        }
-        Ok(())
-    }
-
-    fn add_mesh(&self, mesh_idx: u64, world: &Mat4, out: &mut Vec<ModelPrimitive>) -> Result<()> {
+    fn add_mesh(&self, mesh_idx: u64, world: &Mat4, node_idx: Option<usize>, skin_idx: Option<usize>, out: &mut Vec<ModelPrimitive>) -> Result<()> {
         let meshes = self.json.get("meshes").and_then(|m| m.as_array()).ok_or_else(|| anyhow!("no meshes"))?;
         let mesh = meshes.get(mesh_idx as usize).ok_or_else(|| anyhow!("bad mesh index {mesh_idx}"))?;
         let prims = mesh.get("primitives").and_then(|p| p.as_array()).ok_or_else(|| anyhow!("mesh has no primitives"))?;
@@ -320,6 +456,76 @@ impl<'a> GltfCtx<'a> {
                 Some(i) => self.accessor_u32(i)?,
                 None => (0..count as u32).collect(),
             };
+
+            // skinned primitive? (node has a skin and the primitive carries JOINTS_0 / WEIGHTS_0)
+            let skin_data = match (skin_idx, attrs.get("JOINTS_0").and_then(|v| v.as_u64()), attrs.get("WEIGHTS_0").and_then(|v| v.as_u64())) {
+                (Some(si), Some(ja), Some(wa)) if si < 64 => {
+                    let jf = self.accessor_f32(ja, 4)?;
+                    let wf = self.accessor_f32(wa, 4)?;
+                    if jf.len() == count * 4 && wf.len() == count * 4 {
+                        let mut joints: Vec<[u16; 4]> = Vec::with_capacity(count);
+                        let mut weights: Vec<[f32; 4]> = Vec::with_capacity(count);
+                        for i in 0..count {
+                            joints.push([
+                                jf[i * 4] as u16,
+                                jf[i * 4 + 1] as u16,
+                                jf[i * 4 + 2] as u16,
+                                jf[i * 4 + 3] as u16,
+                            ]);
+                            let mut w = [wf[i * 4].max(0.0), wf[i * 4 + 1].max(0.0), wf[i * 4 + 2].max(0.0), wf[i * 4 + 3].max(0.0)];
+                            let sum = w[0] + w[1] + w[2] + w[3];
+                            if sum > 1e-6 {
+                                for k in 0..4 {
+                                    w[k] /= sum;
+                                }
+                            } else {
+                                w = [1.0, 0.0, 0.0, 0.0];
+                            }
+                            weights.push(w);
+                        }
+                        Some((si, joints, weights))
+                    } else {
+                        None
+                    }
+                }
+                _ => None,
+            };
+
+            if let Some((si, joints, weights)) = skin_data {
+                // skinned: keep vertices in mesh-node local space, no world bake
+                let mut vertices = Vec::with_capacity(count);
+                for i in 0..count {
+                    let p = [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]];
+                    let n = match &nrm {
+                        Some(n) => [n[i * 3], n[i * 3 + 1], n[i * 3 + 2]],
+                        None => [0.0, 0.0, 0.0],
+                    };
+                    let tuv = match &uv {
+                        Some(u) => [u[i * 2], u[i * 2 + 1]],
+                        None => [0.0, 0.0],
+                    };
+                    vertices.push(Vertex { pos: p, normal: n, uv: tuv });
+                }
+                if nrm.is_none() {
+                    compute_normals(&mut vertices, &indices);
+                } else {
+                    for v in vertices.iter_mut() {
+                        v.normal = normalize(v.normal);
+                    }
+                }
+                let (material, texture) = self.material(prim.get("material").and_then(|v| v.as_u64()))?;
+                out.push(ModelPrimitive {
+                    mesh: MeshData { vertices, indices },
+                    material,
+                    texture,
+                    joints: Some(joints),
+                    weights: Some(weights),
+                    skin: Some(si),
+                    mesh_node: node_idx,
+                });
+                continue;
+            }
+
             let mut vertices = Vec::with_capacity(count);
             for i in 0..count {
                 let p = [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]];
@@ -340,8 +546,19 @@ impl<'a> GltfCtx<'a> {
                 };
                 vertices.push(Vertex { pos: wp, normal: wn, uv: tuv });
             }
+            if nrm.is_none() {
+                compute_normals(&mut vertices, &indices);
+            }
             let (material, texture) = self.material(prim.get("material").and_then(|v| v.as_u64()))?;
-            out.push(ModelPrimitive { mesh: MeshData { vertices, indices }, material, texture });
+            out.push(ModelPrimitive {
+                mesh: MeshData { vertices, indices },
+                material,
+                texture,
+                joints: None,
+                weights: None,
+                skin: None,
+                mesh_node: node_idx,
+            });
         }
         Ok(())
     }
@@ -368,17 +585,30 @@ impl<'a> GltfCtx<'a> {
             }
             mat.metallic = pbr.get("metallicFactor").and_then(|v| v.as_f64()).unwrap_or(1.0) as f32;
             mat.roughness = pbr.get("roughnessFactor").and_then(|v| v.as_f64()).unwrap_or(1.0) as f32;
+            // We only sample baseColor textures: when a metallicRoughness texture exists without
+            // explicit factors, fall back to a pleasant mid-metal look instead of full mirror metal.
+            if pbr.get("metallicRoughnessTexture").is_some() {
+                if pbr.get("metallicFactor").is_none() {
+                    mat.metallic = 0.72;
+                }
+                if pbr.get("roughnessFactor").is_none() {
+                    mat.roughness = 0.42;
+                }
+            }
             if let Some(ti) = pbr.get("baseColorTexture").and_then(|t| t.get("index")).and_then(|v| v.as_u64()) {
                 tex = self.texture(ti);
             }
         }
-        if let Some(e) = m.get("emissiveFactor").and_then(|v| v.as_array()) {
-            if e.len() >= 3 {
-                mat.emissive = [
-                    e[0].as_f64().unwrap_or(0.0) as f32,
-                    e[1].as_f64().unwrap_or(0.0) as f32,
-                    e[2].as_f64().unwrap_or(0.0) as f32,
-                ];
+        // emissive textures are not sampled: ignore emissiveFactor when it relies on a texture
+        if m.get("emissiveTexture").is_none() {
+            if let Some(e) = m.get("emissiveFactor").and_then(|v| v.as_array()) {
+                if e.len() >= 3 {
+                    mat.emissive = [
+                        e[0].as_f64().unwrap_or(0.0) as f32,
+                        e[1].as_f64().unwrap_or(0.0) as f32,
+                        e[2].as_f64().unwrap_or(0.0) as f32,
+                    ];
+                }
             }
         }
         if let Some(st) = m.pointer("/extensions/KHR_materials_emissive_strength/emissiveStrength").and_then(|v| v.as_f64()) {
@@ -513,6 +743,84 @@ impl<'a> GltfCtx<'a> {
     }
 }
 
+/// Local TRS of a glTF node (decomposing `matrix` when present).
+fn node_trs(node: &Value) -> (V3, [f32; 4], V3) {
+    if let Some(m) = node.get("matrix").and_then(|v| v.as_array()) {
+        if m.len() == 16 {
+            let f = |i: usize| m[i].as_f64().unwrap_or(0.0) as f32;
+            // column-major
+            let t = [f(12), f(13), f(14)];
+            let c0 = [f(0), f(1), f(2)];
+            let c1 = [f(4), f(5), f(6)];
+            let c2 = [f(8), f(9), f(10)];
+            let s = [length(c0), length(c1), length(c2)];
+            let r00 = c0[0] / s[0].max(1e-6);
+            let r10 = c0[1] / s[0].max(1e-6);
+            let r20 = c0[2] / s[0].max(1e-6);
+            let r01 = c1[0] / s[1].max(1e-6);
+            let r11 = c1[1] / s[1].max(1e-6);
+            let r21 = c1[2] / s[1].max(1e-6);
+            let r02 = c2[0] / s[2].max(1e-6);
+            let r12 = c2[1] / s[2].max(1e-6);
+            let r22 = c2[2] / s[2].max(1e-6);
+            // rotation matrix (rows r_ij) -> quaternion
+            let tr = r00 + r11 + r22;
+            let q = if tr > 0.0 {
+                let s2 = (tr + 1.0).sqrt() * 2.0;
+                [(r21 - r12) / s2, (r02 - r20) / s2, (r10 - r01) / s2, 0.25 * s2]
+            } else if r00 > r11 && r00 > r22 {
+                let s2 = (1.0 + r00 - r11 - r22).sqrt() * 2.0;
+                [0.25 * s2, (r01 + r10) / s2, (r02 + r20) / s2, (r21 - r12) / s2]
+            } else if r11 > r22 {
+                let s2 = (1.0 + r11 - r00 - r22).sqrt() * 2.0;
+                [(r01 + r10) / s2, 0.25 * s2, (r12 + r21) / s2, (r02 - r20) / s2]
+            } else {
+                let s2 = (1.0 + r22 - r00 - r11).sqrt() * 2.0;
+                [(r02 + r20) / s2, (r12 + r21) / s2, 0.25 * s2, (r10 - r01) / s2]
+            };
+            return (t, q, s);
+        }
+    }
+    let t = arr3(node.get("translation")).unwrap_or([0.0; 3]);
+    let r = node
+        .get("rotation")
+        .and_then(|v| v.as_array())
+        .map(|a| [a[0].as_f64().unwrap_or(0.0) as f32, a[1].as_f64().unwrap_or(0.0) as f32, a[2].as_f64().unwrap_or(0.0) as f32, a[3].as_f64().unwrap_or(1.0) as f32])
+        .unwrap_or([0.0, 0.0, 0.0, 1.0]);
+    let s = arr3(node.get("scale")).unwrap_or([1.0; 3]);
+    (t, r, s)
+}
+
+/// Area-weighted vertex normals for meshes that ship without NORMAL accessors.
+fn compute_normals(vertices: &mut [Vertex], indices: &[u32]) {
+    let mut acc = vec![[0.0f32; 3]; vertices.len()];
+    for tri in indices.chunks(3) {
+        if tri.len() < 3 {
+            break;
+        }
+        let (a, b, c) = (tri[0] as usize, tri[1] as usize, tri[2] as usize);
+        if a >= vertices.len() || b >= vertices.len() || c >= vertices.len() {
+            continue;
+        }
+        let pa = vertices[a].pos;
+        let pb = vertices[b].pos;
+        let pc = vertices[c].pos;
+        let n = cross(sub(pb, pa), sub(pc, pa));
+        for &idx in &[a, b, c] {
+            acc[idx][0] += n[0];
+            acc[idx][1] += n[1];
+            acc[idx][2] += n[2];
+        }
+    }
+    for (v, n) in vertices.iter_mut().zip(acc.iter()) {
+        if dot(*n, *n) > 1e-12 {
+            v.normal = normalize(*n);
+        } else {
+            v.normal = [0.0, 1.0, 0.0];
+        }
+    }
+}
+
 fn node_matrix(node: &Value) -> Mat4 {
     if let Some(m) = node.get("matrix").and_then(|v| v.as_array()) {
         if m.len() == 16 {
@@ -546,7 +854,7 @@ fn arr3(v: Option<&Value>) -> Option<V3> {
 // OBJ
 // ---------------------------------------------------------------------------
 
-fn parse_obj(text: &str, base: &Path) -> Result<Model> {
+fn parse_obj(text: &str, side: &dyn Fn(&str) -> Option<Vec<u8>>) -> Result<Model> {
     // --- minimal MTL support: newmtl / Kd / Ke / Ks / Ns / map_Kd ---
     #[derive(Clone)]
     struct Mtl {
@@ -560,8 +868,8 @@ fn parse_obj(text: &str, base: &Path) -> Result<Model> {
     for line in text.lines() {
         let line = line.trim();
         if let Some(rest) = line.strip_prefix("mtllib ") {
-            let mtl_path = base.join(rest.trim());
-            if let Ok(txt) = std::fs::read_to_string(&mtl_path) {
+            if let Some(mtl_bytes) = side(rest.trim()) {
+                let txt = String::from_utf8_lossy(&mtl_bytes).to_string();
                 let mut cur_name = String::new();
                 let mut cur = Mtl { color: [1.0, 1.0, 1.0, 1.0], emissive: [0.0; 3], roughness: 0.75, metallic: 0.0, texture: None };
                 let mut has_cur = false;
@@ -607,9 +915,11 @@ fn parse_obj(text: &str, base: &Path) -> Result<Model> {
                         Some("map_Kd") => {
                             let rest: Vec<&str> = it.collect();
                             if let Some(fname) = rest.last() {
-                                if let Ok(img) = image::open(base.join(fname)) {
-                                    let rgba = img.to_rgba8();
-                                    cur.texture = Some(TexImage { width: rgba.width(), height: rgba.height(), rgba: rgba.into_raw() });
+                                if let Some(img_bytes) = side(fname) {
+                                    if let Ok(img) = image::load_from_memory(&img_bytes) {
+                                        let rgba = img.to_rgba8();
+                                        cur.texture = Some(TexImage { width: rgba.width(), height: rgba.height(), rgba: rgba.into_raw() });
+                                    }
                                 }
                             }
                         }
@@ -712,7 +1022,7 @@ fn parse_obj(text: &str, base: &Path) -> Result<Model> {
             ),
             None => (ModelMaterial::default(), None),
         };
-        primitives.push(ModelPrimitive { mesh: MeshData { vertices, indices }, material, texture });
+        primitives.push(ModelPrimitive { mesh: MeshData { vertices, indices }, material, texture, joints: None, weights: None, skin: None, mesh_node: None });
     }
     if primitives.is_empty() {
         bail!("OBJ contains no faces");
@@ -726,6 +1036,11 @@ fn parse_obj(text: &str, base: &Path) -> Result<Model> {
         vertices: 0,
         triangles: 0,
         bytes: 0,
+        skinned: false,
+        nodes: vec![],
+        eval_order: vec![],
+        skins: vec![],
+        clips: vec![],
     })
 }
 

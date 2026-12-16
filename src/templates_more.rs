@@ -1714,3 +1714,175 @@ aether shot . --out frame.png --seq 0,45,90,150,190,215 --width 1280 --height 72
 aether run .
 ```
 "#;
+
+
+// ===========================================================================
+// SHOWCASE — "Model Showcase": Unity/Godot-style demo scene with high-quality
+// glTF assets that MOVE: skinned Fox (Survey/Run/Walk clips), CesiumMan walk,
+// PBR DamagedHelmet turntable, our robot + duck + trees.
+// ===========================================================================
+
+pub fn showcase_scene() -> Value {
+    let mut e: Vec<Value> = vec![];
+
+    e.push(ent("focus", &[], [0.0, 1.55, 0.2], [0.0, 0.0, 0.0], [1.0, 1.0, 1.0], vec![]));
+    e.push(ent("camera", &["camera"], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [1.0, 1.0, 1.0], vec![json!({
+        "type": "camera", "kind": "orbit", "target": "focus",
+        "distance": 14.6, "yaw": 0.22, "pitch": 0.21, "fov": 46.0, "sway": 0.10, "smoothing": 3.0
+    })]));
+
+    // ---- stage ----
+    e.push(ent("ground", &[], [0.0, -0.35, 0.0], [0.0, 0.0, 0.0], [70.0, 0.7, 70.0], vec![
+        mesh("box", json!({ "color": [0.045, 0.045, 0.085], "roughness": 0.85, "pattern": "tiles", "patternColor": [0.022, 0.022, 0.045], "patternScale": 0.7 })),
+    ]));
+    e.push(ent("plaza", &[], [0.0, 0.04, 0.0], [0.0, 0.0, 0.0], [17.5, 0.1, 17.5], vec![
+        mesh("cylinder", json!({ "color": [0.115, 0.105, 0.175], "roughness": 0.32, "metallic": 0.25, "pattern": "tiles", "patternColor": [0.045, 0.04, 0.085], "patternScale": 0.55 })),
+    ]));
+    e.push(ent("plaza-ring", &[], [0.0, 0.015, 0.0], [0.0, 0.0, 0.0], [18.5, 0.1, 18.5], vec![
+        mesh("cylinder", json!({ "color": [0.30, 0.62, 0.95], "roughness": 0.3, "emissive": [0.25, 0.62, 1.0], "emissiveIntensity": 1.3 })),
+    ]));
+
+    // ---- pedestals ----
+    let ped = json!({ "color": [0.34, 0.31, 0.36], "roughness": 0.6, "metallic": 0.15, "pattern": "bricks", "patternColor": [0.16, 0.145, 0.19], "patternScale": 2.4 });
+    let peds: [(&str, [f32; 3], [f32; 3]); 3] = [
+        ("ped-helmet", [-4.4, 0.45, -1.2], [2.7, 0.9, 2.7]),
+        ("ped-robot", [0.0, 0.45, -2.7], [2.5, 0.9, 2.5]),
+        ("ped-duck", [4.3, 0.45, -1.5], [2.3, 0.9, 2.3]),
+    ];
+    for (id, p, sc) in peds {
+        e.push(ent(id, &["static"], p, [0.0, 0.0, 0.0], sc, vec![mesh("box", ped.clone())]));
+    }
+
+    // ---- hero assets ----
+    // PBR DamagedHelmet on a turntable
+    e.push(ent("helmet", &["model"], [-4.4, 2.12, -1.2], [0.0, 0.0, 0.0], [1.35, 1.35, 1.35], vec![
+        mesh("model:assets/damaged_helmet.glb", json!({ "color": [1.0, 1.0, 1.0] })),
+        json!({ "type": "script", "module": "float", "props": { "amp": 0.07, "speed": 1.1, "spin": 0.45 } }),
+    ]));
+    // our robot + duck
+    e.push(ent("robot", &["model"], [0.0, 0.9, -2.7], [0.0, 0.0, 0.0], [1.12, 1.12, 1.12], vec![
+        mesh("model:assets/robot.glb", json!({ "color": [1.0, 1.0, 1.0] })),
+        json!({ "type": "script", "module": "float", "props": { "amp": 0.05, "speed": 1.3, "spin": 0.35 } }),
+        json!({ "type": "light", "color": [1.0, 0.62, 0.25], "intensity": 1.4, "range": 7.0 }),
+    ]));
+    e.push(ent("duck", &["model"], [4.3, 0.80, -1.5], [0.0, 0.0, 0.0], [1.1, 1.1, 1.1], vec![
+        mesh("model:assets/duck.glb", json!({ "color": [1.0, 1.0, 1.0] })),
+        json!({ "type": "script", "module": "float", "props": { "amp": 0.04, "speed": 1.0, "spin": 0.4 } }),
+    ]));
+    // skinned Fox: runs around the plaza, switches clips (Survey / Run / Walk)
+    e.push(ent("fox", &["model"], [3.9, 0.0, 0.0], [0.0, 3.14159, 0.0], [0.033, 0.033, 0.033], vec![
+        mesh("model:assets/fox.glb", json!({ "color": [1.0, 1.0, 1.0], "animation": "Run", "animSpeed": 1.15 })),
+        json!({ "type": "script", "module": "showcase", "props": {} }),
+    ]));
+    // skinned CesiumMan: walks back and forth in front of the stage
+    e.push(ent("walker", &["model"], [0.0, 0.62, 3.6], [0.0, 1.5708, 0.0], [1.55, 1.55, 1.55], vec![
+        mesh("model:assets/cesium_man.glb", json!({ "color": [1.0, 1.0, 1.0], "animSpeed": 1.0 })),
+        json!({ "type": "script", "module": "walker", "props": {} }),
+    ]));
+    // trees around the plaza
+    let trees: [(&str, [f32; 3], f32); 5] = [
+        ("tree-0", [-8.6, 0.0, -6.4], 1.5), ("tree-1", [8.4, 0.0, -6.8], 1.35), ("tree-2", [-9.4, 0.0, 5.6], 1.25),
+        ("tree-3", [9.2, 0.0, 5.2], 1.45), ("tree-4", [-2.0, 0.0, -8.8], 1.2),
+    ];
+    for (id, p, sc) in trees {
+        e.push(ent(id, &["model"], p, [0.0, 0.0, 0.0], [sc, sc, sc], vec![
+            mesh("model:assets/tree.obj", json!({ "color": [1.0, 1.0, 1.0] })),
+        ]));
+    }
+
+    // ---- stage lights ----
+    let lights: [(&str, [f32; 3], [f32; 3], f32, f32); 3] = [
+        ("light-key", [-5.5, 7.5, 6.5], [1.0, 0.86, 0.74], 1.15, 20.0),
+        ("light-fill", [6.5, 5.0, 4.5], [1.0, 0.50, 0.82], 0.85, 17.0),
+        ("light-rim", [0.0, 6.5, -8.0], [0.45, 0.65, 1.0], 1.3, 17.0),
+    ];
+    for (id, p, col, inten, rng) in lights {
+        e.push(ent(id, &[], p, [0.0, 0.0, 0.0], [1.0, 1.0, 1.0], vec![
+            json!({ "type": "light", "color": col, "intensity": inten, "range": rng }),
+        ]));
+    }
+
+    json!({
+        "meta": {
+            "environment": {
+                "sky": {
+                    "top": [0.030, 0.035, 0.120],
+                    "horizon": [0.62, 0.28, 0.42],
+                    "bottom": [0.040, 0.030, 0.080],
+                    "sunDir": [-0.40, 0.30, -0.86],
+                    "sunColor": [1.0, 0.60, 0.55],
+                    "sunSize": 0.045,
+                    "glow": 0.8,
+                    "stars": 0.6
+                },
+                "ambient": { "sky": [0.30, 0.30, 0.55], "ground": [0.20, 0.14, 0.20], "intensity": 0.55 },
+                "fog": { "color": [0.35, 0.20, 0.32], "density": 0.004 },
+                "sun": { "color": [1.0, 0.68, 0.66], "intensity": 1.8, "fromSky": true }
+            },
+            "render": { "exposure": 0.90, "bloom": 0.46, "vignette": 0.42, "fog": 1.0 },
+            "gravity": 22.0
+        },
+        "entities": e
+    })
+}
+
+pub const SHOWCASE_FOX: &str = r#"// Fox: circles the plaza, switching glTF animation clips (Survey / Run / Walk) on a 14 s cycle.
+fn tick(ctx) {
+    let ct = ctx.st_num("ct", 0.0) + ctx.dt();
+    if ct >= 14.0 { ct = 0.0; }
+    ctx.st_set("ct", ct);
+    let mode = if ct < 2.6 { 0.0 } else if ct < 8.8 { 1.0 } else { 2.0 };
+    if mode != ctx.st_num("mode", -1.0) {
+        ctx.st_set("mode", mode);
+        if mode == 0.0 { ctx.play_anim("Survey"); ctx.anim_speed(1.0); }
+        if mode == 1.0 { ctx.play_anim("Run"); ctx.anim_speed(1.15); }
+        if mode == 2.0 { ctx.play_anim("Walk"); ctx.anim_speed(1.0); }
+    }
+    let moving = if mode == 0.0 { 0.0 } else if mode == 1.0 { 2.3 } else { 0.9 };
+    let a = ctx.st_num("ang", 0.6) + moving * ctx.dt() / 3.9;
+    ctx.st_set("ang", a);
+    let r = 3.9;
+    ctx.set_pos(a.cos() * r, 0.0, a.sin() * r);
+    ctx.set_rot(0.0, 3.14159 - a, 0.0);
+    if mode == 1.0 {
+        ctx.burst(ctx.pos_x() - a.cos() * 0.30, 0.30, ctx.pos_z() - a.sin() * 0.30, 1, 0.5, 1.0, 0.55, 0.25);
+    }
+    let mname = if mode == 0.0 { "SURVEY" } else if mode == 1.0 { "RUN" } else { "WALK" };
+    ctx.hud_rect(18.0, 16.0, 356.0, 76.0, 0.03, 0.04, 0.10, 0.58);
+    ctx.hud_text(32.0, 28.0, 24.0, "MODEL SHOWCASE", 1.0, 0.86, 0.92, 1.0);
+    ctx.hud_text(32.0, 64.0, 15.0, "FOX CLIP: " + mname, 0.72, 0.90, 1.0, 1.0);
+}
+"#;
+
+pub const SHOWCASE_WALKER: &str = r#"// CesiumMan: walks back and forth in front of the stage (looping glTF skeletal clip).
+fn tick(ctx) {
+    let t = ctx.time();
+    let x = (t * 0.55).sin() * 3.0;
+    let dir = (t * 0.55).cos();
+    ctx.set_pos(x, 0.62, 3.6);
+    if dir >= 0.0 { ctx.set_rot(0.0, 1.5708, 0.0); } else { ctx.set_rot(0.0, -1.5708, 0.0); }
+    ctx.trail(0.55, 0.75, 1.0, 0.16);
+}
+"#;
+
+pub const SHOWCASE_README: &str = r#"# Model Showcase (assets that move)
+
+A Unity/Godot-style demo scene built with Aether Engine: real glTF assets, skinned animation and PBR textures.
+
+- `assets/fox.glb` — skinned fox with 3 clips (Survey / Run / Walk); `behaviours/showcase.rhai` drives its
+  circular path and switches clips with `ctx.play_anim("Run")` / `ctx.anim_speed(1.15)`.
+- `assets/cesium_man.glb` — skinned walking character (`behaviours/walker.rhai`).
+- `assets/damaged_helmet.glb` — PBR helmet on a turntable (baseColor texture, metallic/roughness).
+- `assets/robot.glb`, `assets/duck.glb`, `assets/tree.obj` — extra models.
+
+Skeletal animation: glTF skins (joints / weights / inverse bind matrices) + animation channels
+(translation / rotation / scale, linear interpolation) are evaluated every tick and skinned on the GPU
+(up to 64 bones per palette). Animations are deterministic: the clip clock lives in the simulation state.
+
+```
+aether validate .
+aether shot . --out frame.png --ticks 120
+aether shot . --out seq.png --seq 30,120,240,330 --width 1280 --height 720
+aether run .
+```
+"#;

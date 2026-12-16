@@ -102,6 +102,21 @@ pub fn create_project(dir: &Path, template: &str) -> Result<Vec<String>> {
             write(dir, "behaviours/float.rhai", FLOAT, &mut written)?;
             write(dir, "README.md", ANIME_README, &mut written)?;
         }
+        "showcase" | "models" => {
+            write(dir, "aether.project.json", &manifest("Model Showcase", "Skinned glTF characters and PBR assets that move: fox clips, CesiumMan walk, DamagedHelmet turntable."), &mut written)?;
+            write(dir, "scenes/main.scene.json", &serde_json::to_string_pretty(&showcase_scene())?, &mut written)?;
+            write(dir, "behaviours/showcase.rhai", SHOWCASE_FOX, &mut written)?;
+            write(dir, "behaviours/walker.rhai", SHOWCASE_WALKER, &mut written)?;
+            write(dir, "behaviours/float.rhai", FLOAT, &mut written)?;
+            write_bytes(dir, "assets/fox.glb", include_bytes!("../samples/Fox.glb"), &mut written)?;
+            write_bytes(dir, "assets/cesium_man.glb", include_bytes!("../samples/CesiumMan.glb"), &mut written)?;
+            write_bytes(dir, "assets/damaged_helmet.glb", include_bytes!("../samples/DamagedHelmet.glb"), &mut written)?;
+            write_bytes(dir, "assets/robot.glb", include_bytes!("../samples/robot.glb"), &mut written)?;
+            write_bytes(dir, "assets/duck.glb", include_bytes!("../samples/Duck.glb"), &mut written)?;
+            write_bytes(dir, "assets/tree.obj", include_bytes!("../samples/tree.obj"), &mut written)?;
+            write_bytes(dir, "assets/tree.mtl", include_bytes!("../samples/tree.mtl"), &mut written)?;
+            write(dir, "README.md", SHOWCASE_README, &mut written)?;
+        }
         "empty" => {
             write(dir, "aether.project.json", &manifest("New Aether Game", "An empty Aether project."), &mut written)?;
             write(dir, "scenes/main.scene.json", &serde_json::to_string_pretty(&empty_scene())?, &mut written)?;
