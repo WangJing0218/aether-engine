@@ -1,22 +1,23 @@
-# Aether Engine（以太引擎）0.2.0-preview（pre-1.0）
+# Aether Engine（以太引擎）0.0.1（初始修改版本；正式版 0.1.0）
 
-> 状态说明：**初版公开提交不算 v1.0**；当前为 pre-1.0 预览版，功能全面后再发布 v1.0（门槛见 `docs/COMPARISON.md` §9）。
+> 状态说明：**初版公开提交不算 0.1.0**；当前为 0.0.x 预览版，功能全面后再发布 0.1.0（门槛见 `docs/COMPARISON.md` §9）。
 > 语言 / Language：**中文** · [English](README.en.md)
-> 文档：[对比主流引擎](docs/COMPARISON.md) · [AI 全流程适配评测](docs/AI_PIPELINE_EVAL.md) · [高质量资产与防反编译导出](docs/ASSETS_AND_PROTECTION.md) · [优化路线](docs/OPTIMIZATION.md)（均有英文版 `*.en.md`）
+> 文档：[对比主流引擎](docs/COMPARISON.md) · [AI 全流程适配评测](docs/AI_PIPELINE_EVAL.md) · [高质量资产与防反编译导出](docs/ASSETS_AND_PROTECTION.md) · [**全游戏类别清单与覆盖表（60 类）**](docs/GAME_GENRES.md) · [优化路线](docs/OPTIMIZATION.md)（均有英文版 `*.en.md`）
+> **全部游戏 Demo 总览（GIF + 截图）**：[`demo/index.html`](demo/index.html)
 >
 > 一个用 **Rust** 写的、小而美的 **AI 原生游戏引擎** —— 对标 Talos Engine 的定位：
 > 让 AI 助手（Claude Code / Codex / Cursor / 任何支持 MCP 的 Agent）**建场景、写脚本、导入 AI 建模、试玩、截帧验证、修复**，形成完整闭环。
 >
 > 单文件 **10.97 MB**（release，含 LTO + strip + 内嵌动画展厅资产；不含展厅资产的引擎本体约 6.7 MB），零外部运行时依赖，冷启动到 1080p 成图 **~0.8 秒**，确定性模拟可复算。
-> 已用 **10 个不同题材的项目**（平台、跑酷、地牢、模型展示、塔防、打砖块、横版飞行、物理沙盒、二次元舞蹈、骨骼动画展厅）验证通用性，全部校验通过、全部可一键加密导出。
+> 已用 **11 个不同题材的项目**（平台、跑酷、地牢、模型展示、塔防、打砖块、横版飞行、物理沙盒、二次元舞蹈、骨骼动画展厅）验证通用性，全部校验通过、全部可一键加密导出。
 
-## 0.2.0-preview 新增（相对初版）
+## 0.0.1 新增（相对初版）
 
 - **物理引擎**：球/盒/AABB 碰撞、恢复系数、库仑摩擦、线性阻尼、动量交换、静态球体碰撞体、接触事件（`hit_speed`/`hit_normal`/`hit_other`）、射线检测（`raycast`）、半径查询（`in_radius`）、冲量（`apply_impulse`）、爆炸（`explode`）。
 - **特效系统**：GPU 粒子（发光点 / 扩张冲击波环 `ring` / 拖尾 `trail`）、屏幕闪光 `flash`、后处理色散、天空抖动去色带。
 - **程序化材质细节**：噪声斑驳 + 新图案 `bricks / planks / grid / tiles`（世界空间米制，不依赖 UV 拉伸）。
 - **性能：内置行为 Rust 原生实现**（`src/native.rs`），绕过解释器与每帧快照：塔防 3053 tick 自动通关 **15 ms**（Rhai 版 793 ms，≈53×）；打砖块 3114 tick **2 ms**（Rhai 136 ms，≈68×）；`AETHER_NO_NATIVE=1` 可强制走 Rhai 对比。
-- **新增模板**：`breakout`（Prism Breaker 打砖块）、`flappy`（Sky Flap 横版飞行）、`physics`（Chain Reaction 物理沙盒）、`anime`（Hoshino Stage 二次元角色舞蹈：45 个程序化部件）、`showcase`（Model Showcase 骨骼动画展厅）。
+- **新增模板**：`breakout`（Prism Breaker 打砖块）、`flappy`（Sky Flap 横版飞行）、`physics`（Chain Reaction 物理沙盒）、`anime`（Hoshino Stage 二次元角色舞蹈：45 个程序化部件）、`showcase`（Model Showcase 骨骼动画展厅）、`arena`（Iron Arena 持剑英雄动作竞技场：骨骼挂载武器 + 打斗特效 + 镜头震动）。
 - **画质升级**：全部游戏重做材质（砖路、砖墙、地砖、霓虹网格）与特效（碎片火花、冲击波环、闪光、拖尾、火把余烬、节拍粒子）。
 - **HUD/文字系统**：内置 5×7 像素字体图集 + 屏幕空间 HUD 管线（虚拟 720p 画布自适应缩放），API `hud_rect / hud_text / hud_text_c / hud_bar`；塔防、打砖块、Flappy、光球类、物理沙盒、二次元舞台、展厅全部带 HUD。
 - **程序化音效**（`src/audio.rs`）：Rust 内存合成 WAV（12+ 种音效：jump/coin/brick/shoot/hit/explode/win…），`ctx.sfx(name)` + 原生行为自动触发，`aether run` 实时播放，`AETHER_MUTE=1` 静音。
@@ -42,6 +43,7 @@
 | **Chain Reaction**（`physics`） | 物理沙盒 · 3/4 视角 | 暗夜实验室：瓷砖地、砖墙、发光保险杠 | 重球滚动跳跃，重落地触发冲击波炸飞木箱与弹力球，收集 6 光球到终点 | 156 tick 通关（2 次冲击波、7 次木箱撞击） |
 | **Hoshino Stage**（`anime`） | 二次元偶像展示 · 正面镜头 | 梦幻黄昏舞台：粉色灯光、瓷砖圆台、发光环、漂浮星星 | 45 部件 Q 版角色：待机摇摆→挥手→360° 转圈→跳跃，带眨眼/双马尾摆动/节拍粒子 | 确定性循环演示（`--seq` 出动作序列帧） |
 | **Model Showcase**（`showcase`） | 模型动画展厅 · 环绕镜头 | 暗色瓷砖广场 + 发光边环 + 三灯舞台 + 紫粉黄昏 | 蒙皮狐狸绕场切换 Survey/Run/Walk 剪辑、CesiumMan 行走、PBR 头盔转台、机器人/鸭子/松树 | 确定性循环演示（骨骼动画 + HUD 显示当前剪辑） |
+| **Iron Arena**（`arena`） | 持剑英雄动作竞技场 · 环绕镜头 | 暗夜竞技场：瓷砖地、发光边环、四角水晶塔 | 蒙皮英雄 + 右手骨骼挂载能量剑（`attachTo/attachBone`），J/K/E 挥剑弧线 + 冲击波环 + 击退 + 镜头震动；两波 6 只无人机 | 382 tick 通关（12 次命中、6 击杀、5 次受击） |
 
 **塔防是怎么在引擎里搭起来的**（验证"常见视角的塔防能否快速构建"）：
 - 3/4 俯视 = `camera` orbit 组件（`target: focus`、`pitch 0.86`、`distance 26.5`、`fov 46`、无 sway），一屏框住整个 26×22 棋盘。
@@ -95,7 +97,7 @@ aether import-model . path/to/ai_model.glb --name hero --id hero --scale 1.5 --c
 | 维度 | Talos Engine 0.8.3（2026-12 邀请制内测） | Aether Engine 0.2-preview（本项目） |
 |---|---|---|
 | 获取方式 | 邀请制私有构建，需登录下载 | 源码 + 单二进制，开箱即用 |
-| 品类覆盖实测 | 动作/平台/训练仿真 | **10 个模板**：平台收集、跑酷、俯视地牢、模型展示、塔防、打砖块、横版飞行、物理沙盒、二次元舞蹈、骨骼动画展厅 |
+| 品类覆盖实测 | 动作/平台/训练仿真 | **11 个模板**：平台收集、跑酷、俯视地牢、模型展示、塔防、打砖块、横版飞行、物理沙盒、二次元舞蹈、骨骼动画展厅 |
 | 安装体积 | 官网标称 174 MB（Windows 安装包，含编辑器） | **10.97 MB** 单 exe（含内嵌展厅动画资产）；10 个项目各 31–230 KB 纯文本+模型 |
 | 技术栈 | Rust + wgpu/Vulkan（闭源） | Rust 100%：wgpu 0.20 + winit 0.29 + Rhai + serde + image + aes-gcm |
 | 项目格式 | `argus.project.json` + `*.scene.json`（实体+组件） | `aether.project.json` + `*.scene.json`（同思路：实体 + 组件 + `meta` 环境） |
@@ -300,5 +302,5 @@ tools/              make_models.py、mcp_demo.py、mcp_model_demo.py、mcp_td_de
 
 ## 13. 版本策略
 
-- `0.2.0-preview`：当前阶段（pre-1.0）。初版公开提交（`f992eea`）是原型快照，**不算 v1.0**。
-- `v1.0`：满足 [`docs/COMPARISON.md`](docs/COMPARISON.md) §9 的验收门槛后打 tag —— 已完成：骨骼动画、HUD、程序化音效、热重载、剖析、加密单文件导出、中英文文档；仍待完成：TS/JS 脚本或等价行为库、UI 交互（按钮/鼠标）、Web 导出、双平台验证、顺序冲量物理/胶囊/触发器、CI 全模板回归。
+- `0.0.1`：当前阶段（初始修改版本；正式版 0.1.0）。初版公开提交（`f992eea`）是原型快照，**不算 0.1.0**。
+- `0.1.0`：满足 [`docs/COMPARISON.md`](docs/COMPARISON.md) §9 的验收门槛后打 tag —— 已完成：骨骼动画、HUD、程序化音效、热重载、剖析、加密单文件导出、中英文文档；仍待完成：TS/JS 脚本或等价行为库、UI 交互（按钮/鼠标）、Web 导出、双平台验证、顺序冲量物理/胶囊/触发器、CI 全模板回归。

@@ -1,7 +1,7 @@
 # 高质量资产（会动的演示）与防反编译导出
 
 > 对应两个诉求：① 资产不满意 → 做到 Unity/Godot 演示级的"素材 + 动起来"；② Godot 编译产物易被反编译 → Aether 的游戏导出必须防拆包、防读脚本、防改资源。
-> 版本：0.2.0-preview（pre-1.0）。语言：**中文** · [English](ASSETS_AND_PROTECTION.en.md)
+> 版本：0.0.1（初始修改版本；正式版 0.1.0）。语言：**中文** · [English](ASSETS_AND_PROTECTION.en.md)
 
 ---
 
@@ -32,7 +32,7 @@
 
 ### 3. 演示：模板 `showcase`（`games/showcase`，`aether new x --template showcase`）
 
-"Model Showcase" 动画展厅（10 个模板中的第 10 个）：
+"Model Showcase" 动画展厅（11 个模板中的第 10 个）：
 
 - **Fox**：沿半径 3.9 m 的圆形路线绕场，14 秒循环切换剪辑 **Survey（原地嗅探）→ Run（奔跑，带火花拖尾）→ Walk（慢走）**，朝向随切线变化；HUD 实时显示 `FOX CLIP: SURVEY/RUN/WALK`。
 - **CesiumMan**：在舞台前左右往返行走（`walker.rhai`），身体随行走循环摆动。

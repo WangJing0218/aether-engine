@@ -1,0 +1,11 @@
+{
+  "description": "A sword-wielding skinned hero fights waves of shadow drones: bone attachment, slash VFX, knockback, camera shake.",
+  "engine": "aether 0.0.1",
+  "mainScene": "scenes/main.scene.json",
+  "name": "Iron Arena",
+  "resolution": [
+    1600,
+    900
+  ],
+  "tickRate": 60
+}

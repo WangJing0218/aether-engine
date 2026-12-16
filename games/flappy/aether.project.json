@@ -1,6 +1,6 @@
 {
   "description": "A side-view one-button flyer: flap through 10 scrolling pipe gaps.",
-  "engine": "aether 0.2.0-preview",
+  "engine": "aether 0.0.1",
   "mainScene": "scenes/main.scene.json",
   "name": "Sky Flap",
   "resolution": [

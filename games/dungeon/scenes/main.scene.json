@@ -1331,21 +1331,12 @@
         {
           "material": {
             "color": [
-              0.34,
-              0.46,
-              0.82
-            ],
-            "metallic": 0.45,
-            "pattern": "stripes",
-            "patternColor": [
-              0.72,
-              0.8,
+              1.0,
+              1.0,
               1.0
-            ],
-            "patternScale": 3.0,
-            "roughness": 0.28
+            ]
           },
-          "shape": "sphere",
+          "shape": "model:assets/damaged_helmet.glb",
           "type": "mesh"
         },
         {

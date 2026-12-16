@@ -6,8 +6,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 
-/// Pre-1.0 preview: v1.0 is reserved for the feature-complete release.
-pub const ENGINE_VERSION: &str = "0.2.0-preview";
+/// Initial revision (0.0.1); the first official release will be 0.1.0.
+pub const ENGINE_VERSION: &str = "0.0.1";
 
 fn d_one() -> f32 {
     1.0
@@ -381,6 +381,11 @@ pub enum Component {
         animation: Option<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         anim_speed: Option<f32>,
+        /// Attach this mesh to a bone of another skinned entity (weapons, hats, ...).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        attach_to: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        attach_bone: Option<String>,
     },
     Collider {
         shape: String,
@@ -501,6 +506,16 @@ impl Scene {
 }
 
 impl Entity {
+    pub fn mesh_attach(&self) -> Option<(String, String)> {
+        for c in &self.components {
+            if let Component::Mesh { attach_to, attach_bone, .. } = c {
+                if let (Some(to), Some(bone)) = (attach_to, attach_bone) {
+                    return Some((to.clone(), bone.clone()));
+                }
+            }
+        }
+        None
+    }
     pub fn mesh(&self) -> Option<(&str, &Material, bool)> {
         for c in &self.components {
             if let Component::Mesh { shape, material, cast_shadow, .. } = c {

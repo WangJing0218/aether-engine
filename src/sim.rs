@@ -116,6 +116,13 @@ pub struct Sim {
     pub anim_name: Vec<String>,
     pub anim_time: Vec<f32>,
     pub anim_speed: Vec<f32>,
+    /// Cross-fade state: previous clip + its time, remaining blend seconds, blend duration.
+    pub anim_prev: Vec<String>,
+    pub anim_prev_time: Vec<f32>,
+    pub anim_blend: Vec<f32>,
+    pub anim_blend_dur: Vec<f32>,
+    /// Camera shake amount (decays every tick).
+    pub shake: f32,
     pub rng: u64,
     engine: Arc<Engine>,
     pub kill_y: f32,
@@ -143,6 +150,10 @@ impl Sim {
         let mut anim_name = Vec::with_capacity(n);
         let mut anim_time = Vec::with_capacity(n);
         let mut anim_speed = Vec::with_capacity(n);
+        let mut anim_prev: Vec<String> = Vec::with_capacity(n);
+        let mut anim_prev_time: Vec<f32> = Vec::with_capacity(n);
+        let mut anim_blend: Vec<f32> = Vec::with_capacity(n);
+        let mut anim_blend_dur: Vec<f32> = Vec::with_capacity(n);
         let mut player = None;
 
         for (i, e) in scene.entities.iter().enumerate() {
@@ -177,6 +188,10 @@ impl Sim {
             anim_name.push(an);
             anim_time.push(0.0);
             anim_speed.push(aspd);
+            anim_prev.push(String::new());
+            anim_prev_time.push(0.0);
+            anim_blend.push(0.0);
+            anim_blend_dur.push(0.22);
 
             // colliders
             let rb_kind = e.rigidbody().map(|r| r.0).unwrap_or("static");
@@ -278,6 +293,11 @@ impl Sim {
             anim_name,
             anim_time,
             anim_speed,
+            anim_prev,
+            anim_prev_time,
+            anim_blend,
+            anim_blend_dur,
+            shake: 0.0,
             rng: 0x9E37_79B9_7F4A_7C15,
             engine,
             kill_y: -30.0,
@@ -321,6 +341,14 @@ impl Sim {
         // advance skeletal animation clocks (deterministic)
         for i in 0..self.anim_time.len() {
             self.anim_time[i] += self.anim_speed[i] * dt;
+            if self.anim_blend[i] > 0.0 {
+                self.anim_prev_time[i] += self.anim_speed[i] * dt;
+                self.anim_blend[i] = (self.anim_blend[i] - dt).max(0.0);
+            }
+        }
+        // camera shake decay
+        if self.shake > 0.0 {
+            self.shake = (self.shake - dt * 2.6).max(0.0);
         }
 
         // 0. raycast world snapshot (shared by every script this tick)
@@ -399,6 +427,8 @@ impl Sim {
                 anim_name: String::new(),
                 anim_reset: false,
                 anim_speed: self.anim_speed[me],
+                anim_blend_dur: self.anim_blend_dur[me],
+                shake: self.shake,
                 me,
                 events: vec![],
                 rng: self.rng,
@@ -440,13 +470,21 @@ impl Sim {
             self.flash = buf.flash;
             self.hud = std::mem::take(&mut buf.hud);
             self.audio = std::mem::take(&mut buf.audio);
-            if !buf.anim_name.is_empty() {
+            if !buf.anim_name.is_empty() && buf.anim_name != self.anim_name[me] {
+                // cross-fade from the current clip into the new one
+                self.anim_prev[me] = self.anim_name[me].clone();
+                self.anim_prev_time[me] = self.anim_time[me];
+                self.anim_blend_dur[me] = buf.anim_blend_dur.max(0.0);
+                self.anim_blend[me] = self.anim_blend_dur[me];
                 self.anim_name[me] = buf.anim_name.clone();
-                if buf.anim_reset {
-                    self.anim_time[me] = 0.0;
-                }
+                self.anim_time[me] = 0.0;
+            } else if !buf.anim_name.is_empty() && buf.anim_reset {
+                self.anim_time[me] = 0.0;
             }
             self.anim_speed[me] = buf.anim_speed;
+            if buf.shake > self.shake {
+                self.shake = buf.shake;
+            }
             // scripts may inject inputs (autoplay); keep the changes
             for (k, v) in buf.input.iter() {
                 self.input.insert(k.clone(), *v);
@@ -497,9 +535,17 @@ impl Sim {
 
     // ---- HUD / audio helpers used by native behaviours ----
     pub fn play_anim(&mut self, i: usize, name: &str) {
-        if i < self.anim_name.len() {
+        if i < self.anim_name.len() && self.anim_name[i] != name {
+            self.anim_prev[i] = self.anim_name[i].clone();
+            self.anim_prev_time[i] = self.anim_time[i];
+            self.anim_blend[i] = self.anim_blend_dur[i];
             self.anim_name[i] = name.to_string();
             self.anim_time[i] = 0.0;
+        }
+    }
+    pub fn shake_cam(&mut self, amount: f32) {
+        if amount > self.shake {
+            self.shake = amount.min(2.0);
         }
     }
     pub fn sfx(&mut self, name: &str) {
@@ -686,8 +732,14 @@ impl Sim {
         let fov_deg = fov.unwrap_or(60.0);
         match kind.as_str() {
             "fixed" => {
-                let eye = position.unwrap_or([0.0, 5.0, 12.0]);
+                let mut eye = position.unwrap_or([0.0, 5.0, 12.0]);
                 let tgt = look_at.unwrap_or([0.0, 1.0, 0.0]);
+                if self.shake > 1e-3 {
+                    let k = self.tick as f32;
+                    let amp = self.shake * 0.30;
+                    eye[0] += (k * 12.9898).sin() * amp;
+                    eye[1] += (k * 7.233).sin() * amp * 0.8;
+                }
                 self.camera = CameraState { eye, target: tgt, fov_deg };
             }
             _ => {
@@ -709,11 +761,18 @@ impl Sim {
                     let elapsed = (self.tick - rt.tick0) as f32 / self.tick_rate as f32;
                     yaw += (elapsed * 0.22).sin() * sw;
                 }
-                let eye = [
+                let mut eye = [
                     focus[0] + pitch.cos() * yaw.sin() * dist,
                     focus[1] + pitch.sin() * dist,
                     focus[2] + pitch.cos() * yaw.cos() * dist,
                 ];
+                if self.shake > 1e-3 {
+                    let k = self.tick as f32;
+                    let amp = self.shake * 0.30;
+                    eye[0] += (k * 12.9898).sin() * amp;
+                    eye[1] += (k * 7.233).sin() * amp * 0.8;
+                    eye[2] += (k * 5.711).sin() * amp;
+                }
                 self.camera = CameraState { eye, target: focus, fov_deg };
             }
         }

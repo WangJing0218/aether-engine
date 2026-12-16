@@ -149,6 +149,7 @@ pub fn run_window_project(project: Project, scene: Option<&str>) -> Result<()> {
                     KeyCode::KeyA | KeyCode::ArrowLeft => st.sim.set_input("left", down),
                     KeyCode::KeyD | KeyCode::ArrowRight => st.sim.set_input("right", down),
                     KeyCode::Space => st.sim.set_input("jump", down),
+                    KeyCode::KeyJ | KeyCode::KeyK | KeyCode::KeyE => st.sim.set_input("attack", down),
                     _ => {}
                 }
             }

@@ -1,6 +1,6 @@
 # Aether Engine Optimization Roadmap (vs Unreal / Unity / Godot / Talos)
 
-> Written 2026-12-17, based on hands-on use of Aether Engine 0.2.0-preview (Rust + wgpu + Rhai, single 10.97 MB binary, 10 playable/showcase templates).
+> Written 2026-12-17, based on hands-on use of Aether Engine 0.0.1 (Rust + wgpu + Rhai, single 10.97 MB binary, 11 playable/showcase templates).
 > Language: [中文](OPTIMIZATION.md) · **English**
 > Status marks: ✅ implemented since this document was first drafted; ⬜ still open.
 

@@ -1,6 +1,6 @@
 # Aether Engine 与主流 / 其他优秀游戏引擎对比
 
-> 写于 2026-12-17。Aether 当前版本 **0.2.0-preview（pre-1.0）**：初版公开提交不算 v1.0，v1.0 留给功能全面后的版本。
+> 写于 2026-12-17。Aether 当前版本 **0.0.1（初始修改版本；正式版 0.1.0）**：初版公开提交不算 0.1.0，0.1.0 留给功能全面后的版本。
 > 语言：**中文** · [English](COMPARISON.en.md)
 > 全流程 AI 开发适配性评测见 [`AI_PIPELINE_EVAL.md`](AI_PIPELINE_EVAL.md)（HUD、程序化音效、热重载、性能剖析已补齐）。
 > 高质量资产（glTF 骨骼动画）与防反编译单文件导出见 [`ASSETS_AND_PROTECTION.md`](ASSETS_AND_PROTECTION.md)。
@@ -14,11 +14,11 @@
 - **Godot**：开源全能选手，Aether 的"轻量开源"属性与它部分重叠，但 Godot 有完整编辑器/动画/音频/导出，Aether 目前远不如它完整。
 - **Bevy / Fyrox / O3DE / Stride 等 Rust/C# 开源引擎**：工程架构值得学习（ECS、编辑器、渲染管线），但都不是为 AI Agent 闭环设计的。
 - **Talos / TapTap AI Native 等 AI 原生引擎**：和 Aether 同赛道。Aether 的差异点是 **6.6 MB 单文件、全开源、确定性可复算、MCP 闭环 + 截帧验证、原生 Rust 行为、零资产程序化渲染、9 个可通关模板**。
-- **Aether 的正确定位**：不是"小 Unreal"，而是 **AI Agent 的原生游戏工作台 + 可验证的确定性轻量引擎**（pre-1.0 原型）。
+- **Aether 的正确定位**：不是"小 Unreal"，而是 **AI Agent 的原生游戏工作台 + 可验证的确定性轻量引擎**（0.0.x 原型）。
 
 ---
 
-## 2. Aether 当前能力快照（0.2.0-preview）
+## 2. Aether 当前能力快照（0.0.1）
 
 | 模块 | 现状 |
 |---|---|
@@ -31,7 +31,7 @@
 | 资产 | GLB（glTF 2.0 二进制，多材质 + baseColor 贴图 + mipmap）、OBJ + MTL；`inspect-model` / `import-model` / MCP `asset_*` |
 | AI 接口 | MCP 25 工具（场景读写/补丁校验、行为写入、资产导入、试玩步进、离屏截帧返回图片、自动通关、确定性自检、性能剖析、规则解释）+ 14 个 CLI 命令 |
 | 校验 | 26 条规则码（AE1xx/AE2xx）+ `explain_rule` |
-| 模板/样例 | **10 个可运行项目**：Aether Garden（平台收集）、Neon Drift（夜跑）、Ember Vault（俯视地牢）、Model Garden（GLB/OBJ 展示）、Rune Siege（塔防）、Prism Breaker（打砖块）、Sky Flap（横版飞行）、Chain Reaction（物理沙盒）、Hoshino Stage（二次元偶像程序化舞蹈）、Model Showcase（glTF 骨骼动画展厅） |
+| 模板/样例 | **11 个可运行项目**：Aether Garden（平台收集）、Neon Drift（夜跑）、Ember Vault（俯视地牢）、Model Garden（GLB/OBJ 展示）、Rune Siege（塔防）、Prism Breaker（打砖块）、Sky Flap（横版飞行）、Chain Reaction（物理沙盒）、Hoshino Stage（二次元偶像程序化舞蹈）、Model Showcase（glTF 骨骼动画展厅） |
 | 动画与导出 | glTF 骨骼蒙皮 + 剪辑线性播放（Fox Survey/Run/Walk、CesiumMan 行走、DamagedHelmet PBR 展厅）；`aether export` 单文件 **AES-256-GCM 加密 `Game.exe`**（无明文场景/脚本/资产，内存解密） |
 | 性能实测 | 自动通关耗时（release，bot）：塔防 3053 tick **15 ms**（Rhai 解释器版 793 ms，**≈53×**）；打砖块 3114 tick **2 ms**（Rhai 136 ms，**≈68×**）；物理沙盒 156 tick <1 ms（Rhai 15 ms）；塔防剖析 0.006 ms/tick ≈ 17.5 万 tick/s；冷启动到 1080p 成图 ~0.8 s |
 
@@ -111,7 +111,7 @@
 | 2D 小游戏/微信小游戏 | Godot / Cocos Creator / GameMaker / Defold |
 | 网页直接分享的 3D 展示/小游戏 | PlayCanvas / Babylon.js / Three.js |
 | 教学/原型/极简代码 | Raylib / Love2D / MonoGame |
-| **AI Agent 自动开发 + 可复现验证 + 超轻分发 + 可读可改的工程文本** | **Aether（pre-1.0）** |
+| **AI Agent 自动开发 + 可复现验证 + 超轻分发 + 可读可改的工程文本** | **Aether（初始修改版本；正式版 0.1.0）** |
 | 需要邀请制内测、TS 行为、GI/光追、联机回滚与训练仿真工具链 | Talos |
 
 ---
@@ -150,11 +150,11 @@
 
 ---
 
-## 9. 结论与 pre-1.0 → v1.0 门槛
+## 9. 结论与 0.0.x → 0.1.0 门槛
 
 Aether 目前是**独特但尚不完整**的引擎：在"AI 原生闭环 + 确定性 + 轻量"上是第一梯队思路，在"引擎完整性"上仍是早期原型（动画/音频/UI/编辑器/平台/生态均缺）。它不应该去和 Unreal/Unity 比画质与内容规模，而应把"**Agent 能否独立、快速、可验证地做完一个游戏并交付**"做成护城河。
 
-建议 **v1.0 验收门槛**（达到后再打 v1.0 tag；✅ 已完成，⬜ 待完成）：
+建议 **0.1.0 验收门槛**（达到后再打 0.1.0 tag；✅ 已完成，⬜ 待完成）：
 1. 脚本：TypeScript/JS（QuickJS）或 Rust 行为库覆盖全部模板 ⬜；脚本错误行列精确定位 ⬜（内置模块已全部 Rust 原生 ✅）。
 2. 交互：HUD/文字 ✅ + 鼠标拾取与交互控件 ⬜（射线已具备）。
 3. 内容：骨骼动画 ✅（glTF skins/animations，线性剪辑；混合树/morph/IK ⬜）、音频 ✅ 基础程序化音效（多通道混音/BGM ⬜）、粒子发射器可配置 ⬜。

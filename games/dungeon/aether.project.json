@@ -1,6 +1,6 @@
 {
   "description": "A dark torch-lit arena: hop the low walls, gather the ember crystals and open the portal.",
-  "engine": "aether 0.2.0-preview",
+  "engine": "aether 0.0.1",
   "mainScene": "scenes/main.scene.json",
   "name": "Ember Vault",
   "resolution": [

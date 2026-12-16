@@ -1,7 +1,7 @@
 # High-Quality Assets (That Move) and Anti-Decompile Export
 
 > Covers two requests: ① unsatisfying assets → reach Unity/Godot-demo-level "assets that actually move"; ② Godot builds are easy to decompile → Aether exports must resist unpacking, script reading and asset editing.
-> Version: 0.2.0-preview (pre-1.0). Language: [中文](ASSETS_AND_PROTECTION.md) · **English**
+> Version: 0.0.1 (initial revision; official release 0.1.0). Language: [中文](ASSETS_AND_PROTECTION.md) · **English**
 
 ---
 

@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aether Engine 0.0.1 — 全游戏 Demo 预览</title>
+<style>
+:root{--bg:#0b0d16;--panel:#141828;--line:#232a44;--tx:#e8ecf8;--dim:#98a2c4;--accent:#6cc8ff;--pink:#ff6fa8;}
+*{box-sizing:border-box} body{margin:0;background:radial-gradient(1200px 600px at 20% -10%,#1a2040 0%,var(--bg) 60%);color:var(--tx);font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif;}
+header{padding:34px 40px 10px} h1{margin:0 0 6px;font-size:30px;letter-spacing:.5px} h1 span{color:var(--accent)}
+.sub{color:var(--dim);font-size:14px;line-height:1.7;max-width:1100px}
+.stats{display:flex;gap:12px;flex-wrap:wrap;margin-top:14px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-size:13px;color:var(--dim)}
+.stat b{color:var(--tx)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(560px,1fr));gap:22px;padding:24px 40px 60px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.media{position:relative;background:#05060c}
+.gif{width:100%;display:block;aspect-ratio:16/9;object-fit:cover}
+.badge{position:absolute;left:12px;top:12px;background:rgba(8,10,20,.72);border:1px solid var(--line);color:var(--tx);font-size:12px;padding:4px 10px;border-radius:999px}
+.body{padding:16px 18px 18px} h2{margin:0 0 8px;font-size:20px} h2 small{color:var(--dim);font-weight:500;font-size:14px;margin-left:6px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.tag{font-size:11px;padding:3px 8px;border-radius:999px;background:#1d2440;color:#aeb9e6;border:1px solid #2a3358}
+.tag.ok{background:#12321f;color:#8ef0b0;border-color:#1e5233}
+p{margin:6px 0;font-size:13.5px;line-height:1.65;color:#c9d1ea}
+.ctrl{color:var(--dim)} .shot{display:block;margin-top:10px;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.shot img{width:100%;display:block}
+.note{margin:0 40px 60px;padding:16px 20px;border:1px dashed #33406e;border-radius:12px;color:var(--dim);font-size:13px;line-height:1.8}
+.note b{color:var(--tx)}
+</style></head><body>
+<header>
+  <h1>Aether Engine <span>0.0.1</span> — 全部游戏 Demo 预览（11 个模板）</h1>
+  <div class="sub">当前为初始修改版本（正式版定为 0.1.0）。下方每个游戏都是引擎模板真实渲染的 GIF（640×360 逐帧离线渲染）与 1280×720 截图，可直接确认效果。所有内置行为与脚本均可被 AI 通过 MCP 修改并自动试玩验证。</div>
+  <div class="stats">
+    <div class="stat">release 单文件 <b>11.0 MB</b></div>
+    <div class="stat">模板 <b>11 个</b>（9 类玩法 + 二次元 + 骨骼动画展厅）</div>
+    <div class="stat">实物模型 <b>GLB 蒙皮/贴图/PBR/OBJ</b>：鸭子·机器人·头盔·狐狸·CesiumMan·剑·松树</div>
+    <div class="stat">自动试玩 <b>9/11 通过</b>（2 个为循环演示）</div>
+    <div class="stat">加密导出 <b>AES-256-GCM 单文件</b></div>
+  </div>
+</header>
+<div class="grid">
+    <section class="card" id="garden">
+      <div class="media">
+        <img class="gif" src="gifs/garden.gif" alt="Aether Garden">
+        <div class="badge">Aether Garden · 落日海岛收集</div>
+      </div>
+      <div class="body">
+        <h2>Aether Garden <small>落日海岛收集</small></h2>
+        <div class="tags"><span class="tag">3D 平台跳跃</span><span class="tag">收集探索</span><span class="tag ok">自动试玩通过</span></div>
+        <p>落日海岛：滚球收集 8 颗光球点亮终点光环。角色换成小黄鸭模型（GLB），动态水面 + 程序化晚霞天空 + 冲击波/粒子。</p>
+        <p class="ctrl">操作：WASD/方向键移动 · 空格跳跃</p>
+        <a class="shot" href="img/garden.png" target="_blank"><img src="img/garden.png" alt="Aether Garden 截图"></a>
+      </div>
+    </section>
+    <section class="card" id="runner">
+      <div class="media">
+        <img class="gif" src="gifs/runner.gif" alt="Neon Drift">
+        <div class="badge">Neon Drift · 霓虹夜跑</div>
+      </div>
+      <div class="body">
+        <h2>Neon Drift <small>霓虹夜跑</small></h2>
+        <div class="tags"><span class="tag">无尽跑酷</span><span class="tag">节奏操作</span><span class="tag ok">自动试玩通过</span></div>
+        <p>夜间霓虹赛道自动前进、左右变道、收集能量球。主角为机器人模型（GLB），拱门/护栏/天际线全程序化自发光。</p>
+        <p class="ctrl">操作：A/D 变道 · 空格跳</p>
+        <a class="shot" href="img/runner.png" target="_blank"><img src="img/runner.png" alt="Neon Drift 截图"></a>
+      </div>
+    </section>
+    <section class="card" id="dungeon">
+      <div class="media">
+        <img class="gif" src="gifs/dungeon.gif" alt="Ember Vault">
+        <div class="badge">Ember Vault · 暗黑地牢</div>
+      </div>
+      <div class="body">
+        <h2>Ember Vault <small>暗黑地牢</small></h2>
+        <div class="tags"><span class="tag">俯视动作</span><span class="tag">地牢探索</span><span class="tag ok">自动试玩通过</span></div>
+        <p>火把点光 + 深雾的俯视地牢，主角为 PBR 头盔模型（GLB），跳矮墙收集 6 余烬开启传送环。</p>
+        <p class="ctrl">操作：WASD 移动 · 空格跳</p>
+        <a class="shot" href="img/dungeon.png" target="_blank"><img src="img/dungeon.png" alt="Ember Vault 截图"></a>
+      </div>
+    </section>
+    <section class="card" id="gallery">
+      <div class="media">
+        <img class="gif" src="gifs/gallery.gif" alt="Model Garden">
+        <div class="badge">Model Garden · 模型广场</div>
+      </div>
+      <div class="body">
+        <h2>Model Garden <small>模型广场</small></h2>
+        <div class="tags"><span class="tag">展示/实验</span><span class="tag">AI 建模</span><span class="tag ok">自动试玩通过</span></div>
+        <p>日光广场陈列导入的 GLB/OBJ 模型（机器人、鸭子、贴图方块、松树），带 MCP 资产导入闭环演示。</p>
+        <p class="ctrl">操作：WASD 移动 · 空格跳</p>
+        <a class="shot" href="img/gallery.png" target="_blank"><img src="img/gallery.png" alt="Model Garden 截图"></a>
+      </div>
+    </section>
+    <section class="card" id="towerdefense">
+      <div class="media">
+        <img class="gif" src="gifs/towerdefense.gif" alt="Rune Siege">
+        <div class="badge">Rune Siege · 3/4 俯视塔防</div>
+      </div>
+      <div class="body">
+        <h2>Rune Siege <small>3/4 俯视塔防</small></h2>
+        <div class="tags"><span class="tag">塔防</span><span class="tag">策略</span><span class="tag ok">自动试玩通过</span></div>
+        <p>经典 3/4 俯视塔防：建造位按空格建水晶塔，守 5 波 30 只敌人（敌人换成小黄鸭模型），HUD 显示金币/波次/生命/击杀。</p>
+        <p class="ctrl">操作：WASD 移动 · 空格在建造位建塔</p>
+        <a class="shot" href="img/towerdefense.png" target="_blank"><img src="img/towerdefense.png" alt="Rune Siege 截图"></a>
+      </div>
+    </section>
+    <section class="card" id="breakout">
+      <div class="media">
+        <img class="gif" src="gifs/breakout.gif" alt="Prism Breaker">
+        <div class="badge">Prism Breaker · 打砖块</div>
+      </div>
+      <div class="body">
+        <h2>Prism Breaker <small>打砖块</small></h2>
+        <div class="tags"><span class="tag">街机</span><span class="tag">益智</span><span class="tag ok">自动试玩通过</span></div>
+        <p>暗夜霓虹网格背景的固定正面打砖块，24 块贴图箱砖块（GLB），球带拖尾与碎片/冲击波特效，3 条命。</p>
+        <p class="ctrl">操作：A/D 移动挡板</p>
+        <a class="shot" href="img/breakout.png" target="_blank"><img src="img/breakout.png" alt="Prism Breaker 截图"></a>
+      </div>
+    </section>
+    <section class="card" id="flappy">
+      <div class="media">
+        <img class="gif" src="gifs/flappy.gif" alt="Sky Flap">
+        <div class="badge">Sky Flap · 横版一键飞行</div>
+      </div>
+      <div class="body">
+        <h2>Sky Flap <small>横版一键飞行</small></h2>
+        <div class="tags"><span class="tag">街机</span><span class="tag">Flappy 类</span><span class="tag ok">自动试玩通过</span></div>
+        <p>固定侧视一键飞行：小黄鸭模型扇翅穿过 10 根管道，太阳光晕/云团/雾化远山/草地土壤分层。</p>
+        <p class="ctrl">操作：空格扇翅</p>
+        <a class="shot" href="img/flappy.png" target="_blank"><img src="img/flappy.png" alt="Sky Flap 截图"></a>
+      </div>
+    </section>
+    <section class="card" id="physics">
+      <div class="media">
+        <img class="gif" src="gifs/physics.gif" alt="Chain Reaction">
+        <div class="badge">Chain Reaction · 物理沙盒</div>
+      </div>
+      <div class="body">
+        <h2>Chain Reaction <small>物理沙盒</small></h2>
+        <div class="tags"><span class="tag">物理沙盒</span><span class="tag">动作解谜</span><span class="tag ok">自动试玩通过</span></div>
+        <p>物理沙盒：小黄鸭重球滚动跳跃，重落地触发冲击波（explode）炸飞木箱与弹力球；摩擦/弹性/动量/接触事件全开。</p>
+        <p class="ctrl">操作：WASD 移动 · 空格跳</p>
+        <a class="shot" href="img/physics.png" target="_blank"><img src="img/physics.png" alt="Chain Reaction 截图"></a>
+      </div>
+    </section>
+    <section class="card" id="anime">
+      <div class="media">
+        <img class="gif" src="gifs/anime.gif" alt="Hoshino Stage">
+        <div class="badge">Hoshino Stage · 二次元偶像舞蹈</div>
+      </div>
+      <div class="body">
+        <h2>Hoshino Stage <small>二次元偶像舞蹈</small></h2>
+        <div class="tags"><span class="tag">展示/实验</span><span class="tag">虚拟偶像</span><span class="tag ok">循环演示</span></div>
+        <p>45 个程序化部件搭建的 Q 版角色（双马尾/大眼睛/水手服/呆毛），原生 Rust 控制器驱动 8 秒循环：待机→挥手→转圈→跳跃，眨眼/双马尾摆动/节拍粒子。</p>
+        <p class="ctrl">操作：自动循环演示</p>
+        <a class="shot" href="img/anime.png" target="_blank"><img src="img/anime.png" alt="Hoshino Stage 截图"></a>
+      </div>
+    </section>
+    <section class="card" id="showcase">
+      <div class="media">
+        <img class="gif" src="gifs/showcase.gif" alt="Model Showcase">
+        <div class="badge">Model Showcase · 骨骼动画展厅</div>
+      </div>
+      <div class="body">
+        <h2>Model Showcase <small>骨骼动画展厅</small></h2>
+        <div class="tags"><span class="tag">展示/实验</span><span class="tag">骨骼动画</span><span class="tag ok">循环演示</span></div>
+        <p>Unity/Godot 演示级素材：蒙皮狐狸（Survey/Run/Walk 三剪辑切换）、CesiumMan 行走、PBR 头盔转台、机器人/鸭子/松树；动画交叉淡化切换。</p>
+        <p class="ctrl">操作：自动循环演示</p>
+        <a class="shot" href="img/showcase.png" target="_blank"><img src="img/showcase.png" alt="Model Showcase 截图"></a>
+      </div>
+    </section>
+    <section class="card" id="arena">
+      <div class="media">
+        <img class="gif" src="gifs/arena.gif" alt="Iron Arena">
+        <div class="badge">Iron Arena · 持剑英雄动作竞技场</div>
+      </div>
+      <div class="body">
+        <h2>Iron Arena <small>持剑英雄动作竞技场</small></h2>
+        <div class="tags"><span class="tag">动作</span><span class="tag">近战格斗</span><span class="tag ok">自动试玩通过</span></div>
+        <p>带武器人物：蒙皮英雄 + 挂在右手骨骼上的能量剑（骨骼挂载 attachTo/attachBone）。J/K/E 挥剑（smoothstep 剑弧 + 拖尾 + 冲击波环），两波 6 只暗影无人机，受击闪白/击退/镜头震动/程序化音效/HUD 血量分数。</p>
+        <p class="ctrl">操作：WASD 移动 · 空格跳 · J/K/E 挥剑</p>
+        <a class="shot" href="img/arena.png" target="_blank"><img src="img/arena.png" alt="Iron Arena 截图"></a>
+      </div>
+    </section></div>
+<div class="note">
+  <b>怎么看：</b>每个卡片顶部为循环 GIF，下方为 1280×720 静帧（点击看大图）。<br>
+  <b>说明：</b>Anime 与 Showcase 为循环展示类（无胜负条件），其余 9 个都有自动试玩通关与确定性哈希校验；所有画面由 <code>aether shot</code> 离屏渲染，非手工绘制。<br>
+  <b>待你确认：</b>请逐个确认效果，我再继续补齐剩余游戏类别（详见 <code>docs/GAME_GENRES.md</code> 全类别清单与覆盖表）。
+</div>
+</body></html>

@@ -6,7 +6,7 @@ use crate::assets::{self, AnimChannel, Clip, Model, TexImage};
 use crate::font;
 use crate::math::*;
 use crate::mesh::{self, Vertex};
-use crate::project::Scene;
+use crate::project::{Project, Scene};
 use crate::script::HudCmd;
 use crate::sim::Sim;
 use anyhow::{anyhow, Result};
@@ -188,7 +188,7 @@ fn sample_channel(ch: &AnimChannel, t: f32, out: &mut [f32; 4], comps: usize) {
 }
 
 /// Evaluate all node world matrices at `time` for an optional clip (bind pose when None).
-fn pose_worlds(model: &Model, clip: Option<&Clip>, time: f32) -> Vec<Mat4> {
+fn pose_trs(model: &Model, clip: Option<&Clip>, time: f32) -> (Vec<V3>, Vec<[f32; 4]>, Vec<V3>) {
     let n = model.nodes.len();
     let mut lt: Vec<V3> = model.nodes.iter().map(|nd| nd.t).collect();
     let mut lr: Vec<[f32; 4]> = model.nodes.iter().map(|nd| nd.r).collect();
@@ -218,7 +218,11 @@ fn pose_worlds(model: &Model, clip: Option<&Clip>, time: f32) -> Vec<Mat4> {
             }
         }
     }
-    let mut world = vec![Mat4::IDENTITY; n];
+    (lt, lr, ls)
+}
+
+fn build_worlds(model: &Model, lt: &[V3], lr: &[[f32; 4]], ls: &[V3]) -> Vec<Mat4> {
+    let mut world = vec![Mat4::IDENTITY; model.nodes.len()];
     for &i in &model.eval_order {
         let local = mat4_from_quat_scale_translation(lr[i], ls[i], lt[i]);
         world[i] = match model.nodes[i].parent {
@@ -227,6 +231,74 @@ fn pose_worlds(model: &Model, clip: Option<&Clip>, time: f32) -> Vec<Mat4> {
         };
     }
     world
+}
+
+fn pose_worlds(model: &Model, clip: Option<&Clip>, time: f32) -> Vec<Mat4> {
+    let (lt, lr, ls) = pose_trs(model, clip, time);
+    build_worlds(model, &lt, &lr, &ls)
+}
+
+/// Cross-fade between two clips: alpha 0 = clip A, 1 = clip B (local TRS are blended, then worlds built).
+fn pose_worlds_blend(model: &Model, ca: Option<&Clip>, ta: f32, cb: Option<&Clip>, tb: f32, alpha: f32) -> Vec<Mat4> {
+    let (ta_, ra_, sa_) = pose_trs(model, ca, ta);
+    let (tb_, rb_, sb_) = pose_trs(model, cb, tb);
+    let n = model.nodes.len();
+    let mut lt = Vec::with_capacity(n);
+    let mut lr = Vec::with_capacity(n);
+    let mut ls = Vec::with_capacity(n);
+    for i in 0..n {
+        lt.push(lerp3(ta_[i], tb_[i], alpha));
+        ls.push(lerp3(sa_[i], sb_[i], alpha));
+        let mut q = [0.0f32; 4];
+        for c in 0..4 {
+            q[c] = ra_[i][c] + (rb_[i][c] - ra_[i][c]) * alpha;
+        }
+        let l = (q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3]).sqrt().max(1e-6);
+        lr.push([q[0] / l, q[1] / l, q[2] / l, q[3] / l]);
+    }
+    build_worlds(model, &lt, &lr, &ls)
+}
+
+/// Pose worlds for entity `i`, taking an active cross-fade into account.
+fn entity_pose_worlds(m: &Model, sim: &Sim, i: usize) -> Vec<Mat4> {
+    let cur = m.clips.iter().find(|c| c.name == sim.anim_name[i]).or_else(|| m.clips.first());
+    let prev = m.clips.iter().find(|c| c.name == sim.anim_prev[i]);
+    match prev {
+        Some(pc) if sim.anim_blend[i] > 0.0 && sim.anim_blend_dur[i] > 0.0 && cur.map(|c| c.name.as_str()) != Some(pc.name.as_str()) => {
+            let alpha = (1.0 - sim.anim_blend[i] / sim.anim_blend_dur[i]).clamp(0.0, 1.0);
+            pose_worlds_blend(m, Some(pc), sim.anim_prev_time[i], cur, sim.anim_time[i], alpha)
+        }
+        _ => pose_worlds(m, cur, sim.anim_time[i]),
+    }
+}
+
+/// Load (and cache) a model shape for rendering, disk or encrypted pack.
+fn load_shape_model(project: &Project, shape: &str, models: &mut HashMap<String, Arc<Model>>) -> Option<Arc<Model>> {
+    if let Some(m) = models.get(shape) {
+        return Some(m.clone());
+    }
+    let rel = shape.strip_prefix("model:")?;
+    let loaded = if project.is_packed() {
+        match project.read_bytes(rel) {
+            Some(bytes) => {
+                let ext = rel.rsplit('.').next().unwrap_or("").to_ascii_lowercase();
+                let stem = rel.rsplit('/').next().unwrap_or(rel).rsplit('.').next().unwrap_or("model").to_string();
+                let dir = rel.rsplit_once('/').map(|(d, _)| d.to_string()).unwrap_or_default();
+                let side = |n: &str| project.read_bytes(&format!("{dir}/{n}"));
+                assets::load_model_cached_bytes(rel, &bytes, &ext, &stem, &side)
+            }
+            None => Err(anyhow::anyhow!("missing asset {rel}")),
+        }
+    } else {
+        assets::load_model_cached(&project.root.join(rel))
+    };
+    match loaded {
+        Ok(m) => {
+            models.insert(shape.to_string(), m.clone());
+            Some(m)
+        }
+        Err(_) => None,
+    }
 }
 
 /// Build all per-frame render data (instances, lights, camera matrices) from the sim state.
@@ -294,36 +366,47 @@ pub fn build_render(project: &crate::project::Project, scene: &Scene, sim: &Sim,
     let mut shadow_instances: HashMap<String, Vec<InstanceRaw>> = HashMap::new();
     let mut models: HashMap<String, Arc<Model>> = HashMap::new();
     let mut skinned_draws: Vec<SkinnedDraw> = Vec::new();
+    // entity id -> index (for bone attachment lookups)
+    let id_index: HashMap<&str, usize> = scene.entities.iter().enumerate().map(|(i, e)| (e.id.as_str(), i)).collect();
+    // parent entity index -> (model, pose worlds) cache for bone-attached children
+    let mut attach_cache: HashMap<usize, (Arc<Model>, Vec<Mat4>)> = HashMap::new();
     for (i, e) in scene.entities.iter().enumerate() {
         if !sim.active[i] {
             continue;
         }
         let Some((shape, mat, cast_shadow)) = e.mesh() else { continue };
-        let model = mat4_from_quat_scale_translation(sim.quat[i], sim.scale[i], sim.pos[i]);
+        // bone attachment: model matrix = parentModel * boneWorld * localTransform
+        let attach = e.mesh_attach();
+        let model = if let Some((to, bone)) = &attach {
+            let mut m = mat4_from_quat_scale_translation(sim.quat[i], sim.scale[i], sim.pos[i]);
+            if let Some(&pi) = id_index.get(to.as_str()) {
+                let pshape = scene.entities[pi].mesh().map(|x| x.0).unwrap_or("").to_string();
+                let p_model_mat = mat4_from_quat_scale_translation(sim.quat[pi], sim.scale[pi], sim.pos[pi]);
+                if let Some(pm) = load_shape_model(project, &pshape, &mut models) {
+                    let entry = attach_cache.entry(pi).or_insert_with(|| {
+                        let w = entity_pose_worlds(&pm, sim, pi);
+                        (pm.clone(), w)
+                    });
+                    let (pm2, worlds) = entry;
+                    if let Some(bi) = pm2.nodes.iter().position(|n| n.name == *bone) {
+                        if let Some(bw) = worlds.get(bi) {
+                            m = p_model_mat.mul(bw).mul(&m);
+                        }
+                    }
+                }
+            }
+            m
+        } else {
+            mat4_from_quat_scale_translation(sim.quat[i], sim.scale[i], sim.pos[i])
+        };
 
         // imported model (GLB / OBJ): one instance per primitive, with its own material + texture
         if let Some(rel) = shape.strip_prefix("model:") {
-            let loaded = if project.is_packed() {
-                match project.read_bytes(rel) {
-                    Some(bytes) => {
-                        let ext = rel.rsplit('.').next().unwrap_or("").to_ascii_lowercase();
-                        let stem = rel.rsplit('/').next().unwrap_or(rel).rsplit('.').next().unwrap_or("model").to_string();
-                        let dir = rel.rsplit_once('/').map(|(d, _)| d.to_string()).unwrap_or_default();
-                        let side = |n: &str| project.read_bytes(&format!("{dir}/{n}"));
-                        assets::load_model_cached_bytes(rel, &bytes, &ext, &stem, &side)
-                    }
-                    None => Err(anyhow::anyhow!("missing asset {rel}")),
-                }
-            } else {
-                assets::load_model_cached(&project.root.join(rel))
-            };
-            if let Ok(m) = loaded {
-                models.entry(shape.to_string()).or_insert_with(|| m.clone());
+            if let Some(m) = load_shape_model(project, shape, &mut models) {
                 let em_override = sim.emissive_override[i];
-                // evaluate skeletal pose once per skinned entity
+                // evaluate skeletal pose once per skinned entity (with cross-fade blending)
                 let skinned_worlds: Option<Vec<Mat4>> = if m.skinned {
-                    let clip = m.clips.iter().find(|c| c.name == sim.anim_name[i]).or_else(|| m.clips.first());
-                    Some(pose_worlds(&m, clip, sim.anim_time[i]))
+                    Some(entity_pose_worlds(&m, sim, i))
                 } else {
                     None
                 };

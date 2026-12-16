@@ -21,7 +21,8 @@ pub fn create_project(dir: &Path, template: &str) -> Result<Vec<String>> {
             write(dir, "behaviours/orb.rhai", ORB, &mut written)?;
             write(dir, "behaviours/goal.rhai", GOAL, &mut written)?;
             write(dir, "behaviours/float.rhai", FLOAT, &mut written)?;
-            write(dir, "README.md", PROJECT_README, &mut written)?;
+                        write_bytes(dir, "assets/duck.glb", include_bytes!("../samples/Duck.glb"), &mut written)?;
+write(dir, "README.md", PROJECT_README, &mut written)?;
         }
         "runner" => {
             write(dir, "aether.project.json", &manifest("Neon Drift", "A night neon auto-runner: steer the glowing ball down the track, collect every energy orb and reach the gate."), &mut written)?;
@@ -29,7 +30,8 @@ pub fn create_project(dir: &Path, template: &str) -> Result<Vec<String>> {
             write(dir, "behaviours/runner.rhai", RUNNER_SCRIPT, &mut written)?;
             write(dir, "behaviours/orb.rhai", ORB, &mut written)?;
             write(dir, "behaviours/goal.rhai", GOAL, &mut written)?;
-            write(dir, "README.md", PROJECT_README, &mut written)?;
+                        write_bytes(dir, "assets/robot.glb", include_bytes!("../samples/robot.glb"), &mut written)?;
+write(dir, "README.md", PROJECT_README, &mut written)?;
         }
         "dungeon" => {
             write(dir, "aether.project.json", &manifest("Ember Vault", "A dark torch-lit arena: hop the low walls, gather the ember crystals and open the portal."), &mut written)?;
@@ -38,7 +40,8 @@ pub fn create_project(dir: &Path, template: &str) -> Result<Vec<String>> {
             write(dir, "behaviours/orb.rhai", ORB, &mut written)?;
             write(dir, "behaviours/goal.rhai", GOAL, &mut written)?;
             write(dir, "behaviours/flicker.rhai", FLICKER_SCRIPT, &mut written)?;
-            write(dir, "README.md", PROJECT_README, &mut written)?;
+                        write_bytes(dir, "assets/damaged_helmet.glb", include_bytes!("../samples/DamagedHelmet.glb"), &mut written)?;
+write(dir, "README.md", PROJECT_README, &mut written)?;
         }
         "gallery" => {
             write(dir, "aether.project.json", &manifest("Model Garden", "A daylight showcase where imported GLB/OBJ models (AI-generated assets) are first-class citizens."), &mut written)?;
@@ -65,7 +68,8 @@ pub fn create_project(dir: &Path, template: &str) -> Result<Vec<String>> {
             write(dir, "behaviours/float.rhai", FLOAT, &mut written)?;
             write_bytes(dir, "assets/tree.obj", include_bytes!("../samples/tree.obj"), &mut written)?;
             write_bytes(dir, "assets/tree.mtl", include_bytes!("../samples/tree.mtl"), &mut written)?;
-            write(dir, "README.md", TD_README, &mut written)?;
+                        write_bytes(dir, "assets/duck.glb", include_bytes!("../samples/Duck.glb"), &mut written)?;
+write(dir, "README.md", TD_README, &mut written)?;
         }
         "breakout" | "bricks" => {
             write(dir, "aether.project.json", &manifest("Prism Breaker", "A fixed front-view arcade brick breaker: bounce the ball, clear 24 bricks, keep 3 lives."), &mut written)?;
@@ -73,7 +77,8 @@ pub fn create_project(dir: &Path, template: &str) -> Result<Vec<String>> {
             write(dir, "behaviours/brk_paddle.rhai", BREAKOUT_PADDLE, &mut written)?;
             write(dir, "behaviours/brk_ball.rhai", BREAKOUT_BALL, &mut written)?;
             write(dir, "behaviours/brk_autoplay.rhai", BREAKOUT_AUTOPLAY, &mut written)?;
-            write(dir, "README.md", BREAKOUT_README, &mut written)?;
+                        write_bytes(dir, "assets/box_textured.glb", include_bytes!("../samples/BoxTextured.glb"), &mut written)?;
+write(dir, "README.md", BREAKOUT_README, &mut written)?;
         }
         "flappy" | "flap" => {
             write(dir, "aether.project.json", &manifest("Sky Flap", "A side-view one-button flyer: flap through 10 scrolling pipe gaps."), &mut written)?;
@@ -83,7 +88,8 @@ pub fn create_project(dir: &Path, template: &str) -> Result<Vec<String>> {
             write(dir, "behaviours/flap_pipe.rhai", FLAPPY_PIPE, &mut written)?;
             write(dir, "behaviours/flap_autoplay.rhai", FLAPPY_AUTOPLAY, &mut written)?;
             write(dir, "behaviours/float.rhai", FLOAT, &mut written)?;
-            write(dir, "README.md", FLAPPY_README, &mut written)?;
+                        write_bytes(dir, "assets/duck.glb", include_bytes!("../samples/Duck.glb"), &mut written)?;
+write(dir, "README.md", FLAPPY_README, &mut written)?;
         }
         "physics" | "sandbox" => {
             write(dir, "aether.project.json", &manifest("Chain Reaction", "A rigid-body sandbox: wrecking ball, crates, bouncy balls and shockwave landings."), &mut written)?;
@@ -93,7 +99,8 @@ pub fn create_project(dir: &Path, template: &str) -> Result<Vec<String>> {
             write(dir, "behaviours/phy_bouncy.rhai", PHYSICS_BALL, &mut written)?;
             write(dir, "behaviours/orb.rhai", ORB, &mut written)?;
             write(dir, "behaviours/goal.rhai", GOAL, &mut written)?;
-            write(dir, "README.md", PHYSICS_README, &mut written)?;
+                        write_bytes(dir, "assets/duck.glb", include_bytes!("../samples/Duck.glb"), &mut written)?;
+write(dir, "README.md", PHYSICS_README, &mut written)?;
         }
         "anime" | "idol" => {
             write(dir, "aether.project.json", &manifest("Hoshino Stage", "A chibi anime idol built from procedural parts with a native Rust dance controller (idle, wave, spin, jump)."), &mut written)?;
@@ -116,6 +123,18 @@ pub fn create_project(dir: &Path, template: &str) -> Result<Vec<String>> {
             write_bytes(dir, "assets/tree.obj", include_bytes!("../samples/tree.obj"), &mut written)?;
             write_bytes(dir, "assets/tree.mtl", include_bytes!("../samples/tree.mtl"), &mut written)?;
             write(dir, "README.md", SHOWCASE_README, &mut written)?;
+        }
+        "arena" | "ironarena" => {
+            write(dir, "aether.project.json", &manifest("Iron Arena", "A sword-wielding skinned hero fights waves of shadow drones: bone attachment, slash VFX, knockback, camera shake."), &mut written)?;
+            write(dir, "scenes/main.scene.json", &serde_json::to_string_pretty(&arena_scene())?, &mut written)?;
+            write(dir, "behaviours/arena_hero.rhai", ARENA_HERO, &mut written)?;
+            write(dir, "behaviours/arena_drone.rhai", ARENA_DRONE, &mut written)?;
+            write(dir, "behaviours/arena_director.rhai", ARENA_DIRECTOR, &mut written)?;
+            write(dir, "behaviours/arena_autoplay.rhai", ARENA_AUTOPLAY, &mut written)?;
+            write(dir, "behaviours/float.rhai", FLOAT, &mut written)?;
+            write_bytes(dir, "assets/hero.glb", include_bytes!("../samples/CesiumMan.glb"), &mut written)?;
+            write_bytes(dir, "assets/sword.glb", include_bytes!("../samples/sword.glb"), &mut written)?;
+            write(dir, "README.md", ARENA_README, &mut written)?;
         }
         "empty" => {
             write(dir, "aether.project.json", &manifest("New Aether Game", "An empty Aether project."), &mut written)?;
@@ -340,7 +359,7 @@ fn garden_scene() -> Value {
 
     // ---------------- player ----------------
     ents.push(ent("player", &["player"], [0.0, 2.68, 3.6], [0.0, 0.0, 0.0], [0.9, 0.9, 0.9], vec![
-        mesh("sphere", json!({ "color": [1.0, 0.40, 0.22], "roughness": 0.30, "metallic": 0.05, "pattern": "stripes", "patternColor": [1.0, 0.70, 0.45], "patternScale": 3.0 })),
+        mesh("model:assets/duck.glb", json!({ "color": [1.0, 1.0, 1.0] })),
         json!({ "type": "collider", "shape": "sphere", "radius": 0.5 }),
         json!({ "type": "rigidbody", "kind": "dynamic", "radius": 0.5, "gravityScale": 1.0, "bounciness": 0.0 }),
         json!({ "type": "script", "module": "player", "props": { "speed": 6.4, "jump": 9.4, "accel": 16.0 } }),

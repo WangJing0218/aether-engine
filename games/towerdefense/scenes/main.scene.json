@@ -1465,19 +1465,12 @@
         {
           "material": {
             "color": [
-              0.95,
-              0.22,
-              0.18
-            ],
-            "emissive": [
-              0.85,
-              0.1,
-              0.08
-            ],
-            "emissiveIntensity": 1.2,
-            "roughness": 0.4
+              1.0,
+              1.0,
+              1.0
+            ]
           },
-          "shape": "sphere",
+          "shape": "model:assets/duck.glb",
           "type": "mesh"
         },
         {
@@ -1517,19 +1510,12 @@
         {
           "material": {
             "color": [
-              0.95,
-              0.22,
-              0.18
-            ],
-            "emissive": [
-              0.85,
-              0.1,
-              0.08
-            ],
-            "emissiveIntensity": 1.2,
-            "roughness": 0.4
+              1.0,
+              1.0,
+              1.0
+            ]
           },
-          "shape": "sphere",
+          "shape": "model:assets/duck.glb",
           "type": "mesh"
         },
         {
@@ -1569,19 +1555,12 @@
         {
           "material": {
             "color": [
-              0.95,
-              0.22,
-              0.18
-            ],
-            "emissive": [
-              0.85,
-              0.1,
-              0.08
-            ],
-            "emissiveIntensity": 1.2,
-            "roughness": 0.4
+              1.0,
+              1.0,
+              1.0
+            ]
           },
-          "shape": "sphere",
+          "shape": "model:assets/duck.glb",
           "type": "mesh"
         },
         {
@@ -1621,19 +1600,12 @@
         {
           "material": {
             "color": [
-              0.95,
-              0.22,
-              0.18
-            ],
-            "emissive": [
-              0.85,
-              0.1,
-              0.08
-            ],
-            "emissiveIntensity": 1.2,
-            "roughness": 0.4
+              1.0,
+              1.0,
+              1.0
+            ]
           },
-          "shape": "sphere",
+          "shape": "model:assets/duck.glb",
           "type": "mesh"
         },
         {
@@ -1673,19 +1645,12 @@
         {
           "material": {
             "color": [
-              0.95,
-              0.22,
-              0.18
-            ],
-            "emissive": [
-              0.85,
-              0.1,
-              0.08
-            ],
-            "emissiveIntensity": 1.2,
-            "roughness": 0.4
+              1.0,
+              1.0,
+              1.0
+            ]
           },
-          "shape": "sphere",
+          "shape": "model:assets/duck.glb",
           "type": "mesh"
         },
         {
@@ -1725,19 +1690,12 @@
         {
           "material": {
             "color": [
-              0.95,
-              0.22,
-              0.18
-            ],
-            "emissive": [
-              0.85,
-              0.1,
-              0.08
-            ],
-            "emissiveIntensity": 1.2,
-            "roughness": 0.4
+              1.0,
+              1.0,
+              1.0
+            ]
           },
-          "shape": "sphere",
+          "shape": "model:assets/duck.glb",
           "type": "mesh"
         },
         {
@@ -1777,19 +1735,12 @@
         {
           "material": {
             "color": [
-              0.95,
-              0.22,
-              0.18
-            ],
-            "emissive": [
-              0.85,
-              0.1,
-              0.08
-            ],
-            "emissiveIntensity": 1.2,
-            "roughness": 0.4
+              1.0,
+              1.0,
+              1.0
+            ]
           },
-          "shape": "sphere",
+          "shape": "model:assets/duck.glb",
           "type": "mesh"
         },
         {
@@ -1829,19 +1780,12 @@
         {
           "material": {
             "color": [
-              0.95,
-              0.22,
-              0.18
-            ],
-            "emissive": [
-              0.85,
-              0.1,
-              0.08
-            ],
-            "emissiveIntensity": 1.2,
-            "roughness": 0.4
+              1.0,
+              1.0,
+              1.0
+            ]
           },
-          "shape": "sphere",
+          "shape": "model:assets/duck.glb",
           "type": "mesh"
         },
         {
@@ -1881,19 +1825,12 @@
         {
           "material": {
             "color": [
-              0.95,
-              0.22,
-              0.18
-            ],
-            "emissive": [
-              0.85,
-              0.1,
-              0.08
-            ],
-            "emissiveIntensity": 1.2,
-            "roughness": 0.4
+              1.0,
+              1.0,
+              1.0
+            ]
           },
-          "shape": "sphere",
+          "shape": "model:assets/duck.glb",
           "type": "mesh"
         },
         {
@@ -1933,19 +1870,12 @@
         {
           "material": {
             "color": [
-              0.95,
-              0.22,
-              0.18
-            ],
-            "emissive": [
-              0.85,
-              0.1,
-              0.08
-            ],
-            "emissiveIntensity": 1.2,
-            "roughness": 0.4
+              1.0,
+              1.0,
+              1.0
+            ]
           },
-          "shape": "sphere",
+          "shape": "model:assets/duck.glb",
           "type": "mesh"
         },
         {
@@ -1985,19 +1915,12 @@
         {
           "material": {
             "color": [
-              0.95,
-              0.22,
-              0.18
-            ],
-            "emissive": [
-              0.85,
-              0.1,
-              0.08
-            ],
-            "emissiveIntensity": 1.2,
-            "roughness": 0.4
+              1.0,
+              1.0,
+              1.0
+            ]
           },
-          "shape": "sphere",
+          "shape": "model:assets/duck.glb",
           "type": "mesh"
         },
         {
@@ -2037,19 +1960,12 @@
         {
           "material": {
             "color": [
-              0.95,
-              0.22,
-              0.18
-            ],
-            "emissive": [
-              0.85,
-              0.1,
-              0.08
-            ],
-            "emissiveIntensity": 1.2,
-            "roughness": 0.4
+              1.0,
+              1.0,
+              1.0
+            ]
           },
-          "shape": "sphere",
+          "shape": "model:assets/duck.glb",
           "type": "mesh"
         },
         {
@@ -2089,19 +2005,12 @@
         {
           "material": {
             "color": [
-              0.95,
-              0.22,
-              0.18
-            ],
-            "emissive": [
-              0.85,
-              0.1,
-              0.08
-            ],
-            "emissiveIntensity": 1.2,
-            "roughness": 0.4
+              1.0,
+              1.0,
+              1.0
+            ]
           },
-          "shape": "sphere",
+          "shape": "model:assets/duck.glb",
           "type": "mesh"
         },
         {
@@ -2141,19 +2050,12 @@
         {
           "material": {
             "color": [
-              0.95,
-              0.22,
-              0.18
-            ],
-            "emissive": [
-              0.85,
-              0.1,
-              0.08
-            ],
-            "emissiveIntensity": 1.2,
-            "roughness": 0.4
+              1.0,
+              1.0,
+              1.0
+            ]
           },
-          "shape": "sphere",
+          "shape": "model:assets/duck.glb",
           "type": "mesh"
         },
         {
@@ -2193,19 +2095,12 @@
         {
           "material": {
             "color": [
-              0.95,
-              0.22,
-              0.18
-            ],
-            "emissive": [
-              0.85,
-              0.1,
-              0.08
-            ],
-            "emissiveIntensity": 1.2,
-            "roughness": 0.4
+              1.0,
+              1.0,
+              1.0
+            ]
           },
-          "shape": "sphere",
+          "shape": "model:assets/duck.glb",
           "type": "mesh"
         },
         {
@@ -2245,19 +2140,12 @@
         {
           "material": {
             "color": [
-              0.95,
-              0.22,
-              0.18
-            ],
-            "emissive": [
-              0.85,
-              0.1,
-              0.08
-            ],
-            "emissiveIntensity": 1.2,
-            "roughness": 0.4
+              1.0,
+              1.0,
+              1.0
+            ]
           },
-          "shape": "sphere",
+          "shape": "model:assets/duck.glb",
           "type": "mesh"
         },
         {
@@ -2297,19 +2185,12 @@
         {
           "material": {
             "color": [
-              0.95,
-              0.22,
-              0.18
-            ],
-            "emissive": [
-              0.85,
-              0.1,
-              0.08
-            ],
-            "emissiveIntensity": 1.2,
-            "roughness": 0.4
+              1.0,
+              1.0,
+              1.0
+            ]
           },
-          "shape": "sphere",
+          "shape": "model:assets/duck.glb",
           "type": "mesh"
         },
         {
@@ -2349,19 +2230,12 @@
         {
           "material": {
             "color": [
-              0.95,
-              0.22,
-              0.18
-            ],
-            "emissive": [
-              0.85,
-              0.1,
-              0.08
-            ],
-            "emissiveIntensity": 1.2,
-            "roughness": 0.4
+              1.0,
+              1.0,
+              1.0
+            ]
           },
-          "shape": "sphere",
+          "shape": "model:assets/duck.glb",
           "type": "mesh"
         },
         {
@@ -2401,19 +2275,12 @@
         {
           "material": {
             "color": [
-              0.95,
-              0.22,
-              0.18
-            ],
-            "emissive": [
-              0.85,
-              0.1,
-              0.08
-            ],
-            "emissiveIntensity": 1.2,
-            "roughness": 0.4
+              1.0,
+              1.0,
+              1.0
+            ]
           },
-          "shape": "sphere",
+          "shape": "model:assets/duck.glb",
           "type": "mesh"
         },
         {
@@ -2453,19 +2320,12 @@
         {
           "material": {
             "color": [
-              0.95,
-              0.22,
-              0.18
-            ],
-            "emissive": [
-              0.85,
-              0.1,
-              0.08
-            ],
-            "emissiveIntensity": 1.2,
-            "roughness": 0.4
+              1.0,
+              1.0,
+              1.0
+            ]
           },
-          "shape": "sphere",
+          "shape": "model:assets/duck.glb",
           "type": "mesh"
         },
         {
@@ -2505,19 +2365,12 @@
         {
           "material": {
             "color": [
-              0.95,
-              0.22,
-              0.18
-            ],
-            "emissive": [
-              0.85,
-              0.1,
-              0.08
-            ],
-            "emissiveIntensity": 1.2,
-            "roughness": 0.4
+              1.0,
+              1.0,
+              1.0
+            ]
           },
-          "shape": "sphere",
+          "shape": "model:assets/duck.glb",
           "type": "mesh"
         },
         {
@@ -2557,19 +2410,12 @@
         {
           "material": {
             "color": [
-              0.95,
-              0.22,
-              0.18
-            ],
-            "emissive": [
-              0.85,
-              0.1,
-              0.08
-            ],
-            "emissiveIntensity": 1.2,
-            "roughness": 0.4
+              1.0,
+              1.0,
+              1.0
+            ]
           },
-          "shape": "sphere",
+          "shape": "model:assets/duck.glb",
           "type": "mesh"
         },
         {
@@ -2609,19 +2455,12 @@
         {
           "material": {
             "color": [
-              0.95,
-              0.22,
-              0.18
-            ],
-            "emissive": [
-              0.85,
-              0.1,
-              0.08
-            ],
-            "emissiveIntensity": 1.2,
-            "roughness": 0.4
+              1.0,
+              1.0,
+              1.0
+            ]
           },
-          "shape": "sphere",
+          "shape": "model:assets/duck.glb",
           "type": "mesh"
         },
         {
@@ -2661,19 +2500,12 @@
         {
           "material": {
             "color": [
-              0.95,
-              0.22,
-              0.18
-            ],
-            "emissive": [
-              0.85,
-              0.1,
-              0.08
-            ],
-            "emissiveIntensity": 1.2,
-            "roughness": 0.4
+              1.0,
+              1.0,
+              1.0
+            ]
           },
-          "shape": "sphere",
+          "shape": "model:assets/duck.glb",
           "type": "mesh"
         },
         {
@@ -2713,19 +2545,12 @@
         {
           "material": {
             "color": [
-              0.95,
-              0.22,
-              0.18
-            ],
-            "emissive": [
-              0.85,
-              0.1,
-              0.08
-            ],
-            "emissiveIntensity": 1.2,
-            "roughness": 0.4
+              1.0,
+              1.0,
+              1.0
+            ]
           },
-          "shape": "sphere",
+          "shape": "model:assets/duck.glb",
           "type": "mesh"
         },
         {
@@ -2765,19 +2590,12 @@
         {
           "material": {
             "color": [
-              0.95,
-              0.22,
-              0.18
-            ],
-            "emissive": [
-              0.85,
-              0.1,
-              0.08
-            ],
-            "emissiveIntensity": 1.2,
-            "roughness": 0.4
+              1.0,
+              1.0,
+              1.0
+            ]
           },
-          "shape": "sphere",
+          "shape": "model:assets/duck.glb",
           "type": "mesh"
         },
         {
@@ -2817,19 +2635,12 @@
         {
           "material": {
             "color": [
-              0.95,
-              0.22,
-              0.18
-            ],
-            "emissive": [
-              0.85,
-              0.1,
-              0.08
-            ],
-            "emissiveIntensity": 1.2,
-            "roughness": 0.4
+              1.0,
+              1.0,
+              1.0
+            ]
           },
-          "shape": "sphere",
+          "shape": "model:assets/duck.glb",
           "type": "mesh"
         },
         {
@@ -2869,19 +2680,12 @@
         {
           "material": {
             "color": [
-              0.95,
-              0.22,
-              0.18
-            ],
-            "emissive": [
-              0.85,
-              0.1,
-              0.08
-            ],
-            "emissiveIntensity": 1.2,
-            "roughness": 0.4
+              1.0,
+              1.0,
+              1.0
+            ]
           },
-          "shape": "sphere",
+          "shape": "model:assets/duck.glb",
           "type": "mesh"
         },
         {
@@ -2921,19 +2725,12 @@
         {
           "material": {
             "color": [
-              0.95,
-              0.22,
-              0.18
-            ],
-            "emissive": [
-              0.85,
-              0.1,
-              0.08
-            ],
-            "emissiveIntensity": 1.2,
-            "roughness": 0.4
+              1.0,
+              1.0,
+              1.0
+            ]
           },
-          "shape": "sphere",
+          "shape": "model:assets/duck.glb",
           "type": "mesh"
         },
         {
@@ -2973,19 +2770,12 @@
         {
           "material": {
             "color": [
-              0.95,
-              0.22,
-              0.18
-            ],
-            "emissive": [
-              0.85,
-              0.1,
-              0.08
-            ],
-            "emissiveIntensity": 1.2,
-            "roughness": 0.4
+              1.0,
+              1.0,
+              1.0
+            ]
           },
-          "shape": "sphere",
+          "shape": "model:assets/duck.glb",
           "type": "mesh"
         },
         {

@@ -1,6 +1,6 @@
-# Full-Pipeline AI Game Development on Aether — Suitability Evaluation (pre-1.0)
+# Full-Pipeline AI Game Development on Aether — Suitability Evaluation (initial revision; official release 0.1.0)
 
-> Evaluated 2026-12-17 · Engine version 0.2.0-preview · Method: evidence from actually building 10 real templates (platformer / runner / dungeon / model showcase / tower defense / breakout / flappy / physics sandbox / anime dance / skeletal-animation showcase), MCP end-to-end scripts, autoplay wins, frame captures and profiling. Each stage scored 1–5.
+> Evaluated 2026-12-17 · Engine version 0.0.1 · Method: evidence from actually building 11 real templates (platformer / runner / dungeon / model showcase / tower defense / breakout / flappy / physics sandbox / anime dance / skeletal-animation showcase), MCP end-to-end scripts, autoplay wins, frame captures and profiling. Each stage scored 1–5.
 > Language: [中文](AI_PIPELINE_EVAL.md) · **English**
 
 ---
@@ -23,12 +23,12 @@
 
 | Stage | How an AI does it in Aether (tools) | Evidence | Score | Unity / Unreal / Godot / Talos | Gaps → what changed |
 |---|---|---|---|---|---|
-| ① Requirements → scaffold | `aether new <dir> --template <10 choices>` / MCP `project_create` | 10 templates generated with one command, all pass `validate` | **5** | Talos 5 / Godot 4 / Unity 3 / Unreal 2 | Templates now cover 9 genres + an animated showcase |
+| ① Requirements → scaffold | `aether new <dir> --template <10 choices>` / MCP `project_create` | 11 templates generated with one command, all pass `validate` | **5** | Talos 5 / Godot 4 / Unity 3 / Unreal 2 | Templates now cover 9 genres + an animated showcase |
 | ② Scene building | `scene_read` / `scene_patch` (`@id` addressing, validate before writing) / `entity_add/remove` | Invalid patch (unknown shape) rejected with AE102, file untouched; AI adds a blue orb → validate → win in 306 ticks | **5** | Talos 5 / Godot 3.5 (tscn text) / Unity 2 / Unreal 1.5 | No parent-child hierarchy/prefab yet (P1) |
 | ③ Behaviour logic | `behaviour_write` (compile first) → built-in modules run as **native Rust**, custom logic in Rhai; shared blackboard / input injection / contact events / raycasts / explosions | TD 5 waves 30 enemies; physics sandbox shockwaves; bad AI script rejected with compile error | **4.5** | Talos 5 (TS) / Unity 4 (C#) / Godot 4 (GDScript) / Unreal 3 (Blueprints unfriendly to AI) | Scripting still Rhai, not TS (P0); Rhai nesting limits relaxed and diagnostics improved |
 | ④ Assets / AI modeling | `asset_list/inspect/import`, `inspect-model/import-model`; GLB (**incl. skins + animation clips**) / OBJ + MTL + baseColor textures; auto bounds & collider | `mcp_model_demo.py`: import tree.obj → entity → bot wins in 314 ticks → capture shows correct materials; showcase loads Fox/CesiumMan/DamagedHelmet with animation | **4.5** | Unity 5 (store) / Unreal 5 (Fab) / Godot 4 / Talos 4.5 | No normal/ORM/alpha textures, no morph/IK yet; GLB skeletal animation ✅ done |
 | ⑤ Visuals & VFX | Procedural sky/water/material patterns/noise, particles/shockwave rings/trails/flashes/chromatic aberration, HUD pixel font, skinned models; `play_capture` returns images to the AI | 10 games with 1080p captures; AI-added orb confirmed in capture; HUD text readable in captures | **4** | Unreal 5 / Unity 4.5 / Godot 4 / Talos 4.5 | No GI/ray tracing (not chasing); **HUD/text, skeletal animation, shockwave VFX all added** |
-| ⑥ Play-test verification | `play_start/step/input/query`, `critic_play` / `aether bot` (driven by project `*_autoplay` behaviours), `replay_verify` | 10 templates validate + deterministic hashes match; TD 3053 ticks, breakout 3114 ticks fully automated | **5** | Talos 5 / Unity 3 / Unreal 2.5 / Godot 2.5 | Only two bot modes (orb/goal and autoplay); could add more strategies |
+| ⑥ Play-test verification | `play_start/step/input/query`, `critic_play` / `aether bot` (driven by project `*_autoplay` behaviours), `replay_verify` | 11 templates validate + deterministic hashes match; TD 3053 ticks, breakout 3114 ticks fully automated | **5** | Talos 5 / Unity 3 / Unreal 2.5 / Godot 2.5 | Only two bot modes (orb/goal and autoplay); could add more strategies |
 | ⑦ Tuning & regression | `validate` (26 rule codes), `critic_check`, `explain_rule`, `play_profile` / `aether profile`, `--determinism` | TD profile: 0.006 ms/tick ≈ 175k ticks/s (~2900× realtime headroom); native behaviours 53–68× faster than Rhai | **4.5** | Talos 5 (profiler/replay/difficulty reports) / Godot 3 / Unity 3 / Unreal 3 | No replay files or difficulty-curve reports yet; **profiling added** (CLI + MCP) |
 | ⑧ Shipping | `aether shot` (PNG/sequences), `aether run` (**hot reload** + procedural SFX), `aether export` (**single AES-256-GCM encrypted `Game.exe`**) | Release 10.97 MB single binary; export output folder holds only `Game.exe`, decrypted in memory, renders identically (same state hash); hot reload rebuilds on file change | **4** | Unity 5 / Unreal 5 / Godot 5 / Talos 4 (Web preview) | **No web export** (top P1); **audio + hot reload + encrypted single-file export added** |
 
@@ -75,12 +75,12 @@
 1. **Deeper "see it" verification**: `screenshot.diff` (before/after pixel diff + region highlights), `hud.read` (structured JSON of current HUD text so AI can assert UI strings/values), GIF/MP4 recording.
 2. **Stronger autoplay**: multi-strategy bots (dodge/build/race/dialogue choices), difficulty reports (lives left per wave, kill timings), random-seed sweeps (win rate over 100 runs).
 3. **Tighter performance loop**: `play_profile` baselines in regression (alert when ms/tick regresses >20%); hot reload + MCP `play_capture` for second-scale "edit → see" loops.
-4. **Templates as a dataset**: 10 templates serve as few-shot examples; MCP `project_create` supports `--from <template> --variant` so AI starts by editing a template instead of from scratch.
+4. **Templates as a dataset**: 11 templates serve as few-shot examples; MCP `project_create` supports `--from <template> --variant` so AI starts by editing a template instead of from scratch.
 
 ---
 
-## 6. v1.0 gates (updated)
+## 6. 0.1.0 gates (updated)
 
-Tag v1.0 only when all of the following are met (currently 0.2.0-preview; the initial commit `f992eea` does not count as v1.0):
+Tag 0.1.0 only when all of the following are met (currently 0.0.1; the initial commit `f992eea` does not count as 0.1.0):
 1. TS/JS scripting runtime (or an equivalent Rust behaviour library covering all templates) ⬜
 2. Skeletal animation ✅ (blending ⬜) 3. Multi-channel audio ⬜ (basic SFX ✅) 4. Sequential-impulse physics + capsules + triggers ⬜ 5. Web export + two-platform verification ⬜ (encrypted Windows export ✅) 6. Hot reload ✅ / replay files ⬜ / profiling ✅ / screenshot diff ⬜ 7. CI regression across all templates ⬜ 8. CN/EN docs ✅

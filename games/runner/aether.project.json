@@ -1,6 +1,6 @@
 {
   "description": "A night neon auto-runner: steer the glowing ball down the track, collect every energy orb and reach the gate.",
-  "engine": "aether 0.2.0-preview",
+  "engine": "aether 0.0.1",
   "mainScene": "scenes/main.scene.json",
   "name": "Neon Drift",
   "resolution": [

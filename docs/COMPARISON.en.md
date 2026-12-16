@@ -1,6 +1,6 @@
 # Aether Engine vs Mainstream and Other Notable Game Engines
 
-> Written 2026-12-17. Aether is currently **0.2.0-preview (pre-1.0)**: the initial public commit does not count as v1.0; v1.0 is reserved for the feature-complete release.
+> Written 2026-12-17. Aether is currently **0.0.1 (initial revision; official release 0.1.0)**: the initial public commit does not count as 0.1.0; 0.1.0 is reserved for the feature-complete release.
 > Language: [中文](COMPARISON.md) · **English**
 > Full AI-pipeline evaluation: [`AI_PIPELINE_EVAL.en.md`](AI_PIPELINE_EVAL.en.md). High-quality assets (glTF skeletal animation) and anti-decompile export: [`ASSETS_AND_PROTECTION.en.md`](ASSETS_AND_PROTECTION.en.md).
 > This document tries to stay objective: it lists Aether's differentiators *and* its real gaps against mature engines.
@@ -12,12 +12,12 @@
 - **Unreal / Unity**: industrial full stacks (visual fidelity, editors, asset ecosystems, all platforms, commercial shipping). Aether is not a replacement for them today and should not try to be.
 - **Godot**: open-source all-rounder; overlaps with Aether on "lightweight + open", but Godot has a full editor, animation, audio and export pipeline — Aether is far less complete there.
 - **Bevy / Fyrox / O3DE / Stride and other Rust/C# open-source engines**: architectures worth learning from (ECS, editors, render pipelines), but none is designed around an AI-agent closed loop.
-- **Talos / TapTap AI Native and other AI-native engines**: same lane as Aether. Aether's differences: **single 10.97 MB binary, fully open source, deterministic & re-verifiable, MCP loop + frame-capture verification, native Rust behaviours, zero-asset procedural rendering, encrypted single-file export, 10 playable/showcase templates**.
-- **Right positioning for Aether**: not "a small Unreal", but an **AI-agent-native game workbench + verifiable, deterministic lightweight engine** (pre-1.0 prototype).
+- **Talos / TapTap AI Native and other AI-native engines**: same lane as Aether. Aether's differences: **single 10.97 MB binary, fully open source, deterministic & re-verifiable, MCP loop + frame-capture verification, native Rust behaviours, zero-asset procedural rendering, encrypted single-file export, 11 playable/showcase templates**.
+- **Right positioning for Aether**: not "a small Unreal", but an **AI-agent-native game workbench + verifiable, deterministic lightweight engine** (0.0.x prototype).
 
 ---
 
-## 2. Aether capability snapshot (0.2.0-preview)
+## 2. Aether capability snapshot (0.0.1)
 
 | Module | Status |
 |---|---|
@@ -31,7 +31,7 @@
 | Audio | 12+ procedural WAV sound effects synthesized in Rust, played via winmm; `ctx.sfx(name)` + automatic hooks; `AETHER_MUTE` |
 | AI interface | 25 MCP tools (scene read/patch with validation, behaviour write, asset import, play/step, offscreen capture returning images, autoplay critic, determinism check, profiling, rule explainer) + 14 CLI commands |
 | Validation | 26 rule codes (AE1xx/AE2xx) + `explain_rule` |
-| Templates | **10 projects**: Aether Garden (collect-a-thon), Neon Drift (runner), Ember Vault (top-down dungeon), Model Garden (GLB/OBJ showcase), Rune Siege (tower defense), Prism Breaker (breakout), Sky Flap (flappy), Chain Reaction (physics sandbox), Hoshino Stage (anime idol procedural dance), Model Showcase (skinned glTF animation) |
+| Templates | **11 projects**: Aether Garden (collect-a-thon), Neon Drift (runner), Ember Vault (top-down dungeon), Model Garden (GLB/OBJ showcase), Rune Siege (tower defense), Prism Breaker (breakout), Sky Flap (flappy), Chain Reaction (physics sandbox), Hoshino Stage (anime idol procedural dance), Model Showcase (skinned glTF animation) |
 | Export | `aether export` → single **AES-256-GCM encrypted `Game.exe`** (no plaintext scenes/scripts/assets; decrypted in memory at runtime); `--plain` for the old loose folder |
 | Measured perf | Autoplay (release bot): tower defense 3053 ticks **15 ms** (Rhai interpreter: 793 ms, **≈53×**); breakout 3114 ticks **2 ms** (Rhai: 136 ms, **≈68×**); physics sandbox 156 ticks <1 ms (Rhai: 15 ms); cold start to 1080p frame ~0.8 s; TD profile 0.006 ms/tick ≈ 175k ticks/s (~2900× realtime headroom) |
 
@@ -113,7 +113,7 @@
 | 2D mini-games / WeChat mini-games | Godot / Cocos Creator / GameMaker / Defold |
 | Web-shareable 3D showcases / mini-games | PlayCanvas / Babylon.js / Three.js |
 | Teaching / prototyping / minimal code | Raylib / Love2D / MonoGame |
-| **AI-agent automated development + reproducible verification + tiny distribution + readable, editable project text + single-file encrypted export** | **Aether (pre-1.0)** |
+| **AI-agent automated development + reproducible verification + tiny distribution + readable, editable project text + single-file encrypted export** | **Aether (initial revision; official release 0.1.0)** |
 | Invite-only beta, TS behaviours, GI/ray tracing, rollback networking, training tooling | Talos |
 
 ---
@@ -126,7 +126,7 @@
 - Native Rust built-in behaviours (53–68× faster than the interpreter) while custom scripts still work in Rhai.
 - Real glTF skeletal animation (Fox/CesiumMan/DamagedHelmet showcase) and PBR-textured models on top of zero-asset procedural rendering.
 - Single-file encrypted export (AES-256-GCM, in-memory VFS) with no plaintext scenes/scripts/assets on disk.
-- 10 templates covering 9 genres + an animated showcase, all validated, all exportable.
+- 11 templates covering 9 genres + an animated showcase, all validated, all exportable.
 
 **Where Aether still trails Talos**
 - Tool count & depth (25 vs 144; missing UI tree, replay files, difficulty reports, semantic search, deeper profiler).
@@ -153,11 +153,11 @@
 
 ---
 
-## 9. Conclusion and pre-1.0 → v1.0 gates
+## 9. Conclusion and 0.0.x → 0.1.0 gates
 
 Aether today is a **distinctive but still incomplete** engine: first-tier thinking on "AI-native loop + determinism + lightweight", still an early prototype on "engine completeness" (animation blending, multi-channel audio, interactive UI, editor, platforms, ecosystem are all missing or partial). It should not compete with Unreal/Unity on visual ceiling or content scale; its moat is "**can an agent independently, quickly and verifiably finish a game and ship it**".
 
-Proposed **v1.0 acceptance gates** (tag v1.0 only after all are met):
+Proposed **0.1.0 acceptance gates** (tag 0.1.0 only after all are met):
 1. Scripting: TypeScript/JS (QuickJS) or a Rust behaviour library covering all templates; precise script error locations.
 2. Interaction: interactive UI (buttons, mouse picking via raycast) on top of the existing HUD.
 3. Content: skeletal animation ✅ (glTF skins/animations, linear clips), audio ✅ basic procedural SFX (multi-channel mixing still open), configurable particle emitters.

@@ -95,6 +95,9 @@ pub struct WorldBuf {
     pub anim_name: String,
     pub anim_reset: bool,
     pub anim_speed: f32,
+    pub anim_blend_dur: f32,
+    /// Camera shake request (0..2).
+    pub shake: f32,
     pub rng: u64,
     pub logs: Vec<String>,
 }
@@ -531,6 +534,17 @@ pub fn build_engine() -> Engine {
     engine.register_fn("anim_speed", |ctx: &mut Ctx, x: f64| {
         ctx.with(|w| w.anim_speed = x as f32)
     });
+    engine.register_fn("anim_blend", |ctx: &mut Ctx, sec: f64| {
+        ctx.with(|w| w.anim_blend_dur = (sec as f32).clamp(0.0, 2.0))
+    });
+    engine.register_fn("shake", |ctx: &mut Ctx, amount: f64| {
+        ctx.with(|w| {
+            let a = amount as f32;
+            if a > w.shake {
+                w.shake = a.min(2.0);
+            }
+        })
+    });
 
     // --- physics queries & impulses ---
     engine.register_fn("hit_count", |ctx: &mut Ctx| -> i64 { ctx.with(|w| w.hit_count) });
@@ -657,6 +671,9 @@ pub fn build_engine() -> Engine {
             }
         })
     });
+
+    // --- math helpers not covered by Rhai's default set ---
+    engine.register_fn("atan2", |y: f64, x: f64| -> f64 { y.atan2(x) });
 
     // --- small helpers ---
     engine.register_fn("to_i", |ctx: &mut Ctx, x: f64| -> i64 {

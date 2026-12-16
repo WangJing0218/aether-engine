@@ -1,6 +1,6 @@
 {
   "description": "A tiny collect-a-thon: roll around a floating island at sunset and light up every orb.",
-  "engine": "aether 0.2.0-preview",
+  "engine": "aether 0.0.1",
   "mainScene": "scenes/main.scene.json",
   "name": "Aether Garden",
   "resolution": [

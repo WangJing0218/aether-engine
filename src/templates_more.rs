@@ -124,7 +124,7 @@ pub fn runner_scene() -> Value {
 
     // player
     e.push(ent("player", &["player"], [0.0, 0.47, 2.0], [0.0, 0.0, 0.0], [0.9, 0.9, 0.9], vec![
-        mesh("sphere", json!({ "color": [1.0, 0.46, 0.14], "roughness": 0.28, "metallic": 0.1, "emissive": [0.9, 0.32, 0.08], "emissiveIntensity": 1.1, "pattern": "stripes", "patternColor": [1.0, 0.72, 0.35], "patternScale": 3.0 })),
+        mesh("model:assets/robot.glb", json!({ "color": [1.0, 1.0, 1.0] })),
         json!({ "type": "collider", "shape": "sphere", "radius": 0.5 }),
         json!({ "type": "rigidbody", "kind": "dynamic", "radius": 0.5, "gravityScale": 1.0, "bounciness": 0.0 }),
         json!({ "type": "script", "module": "runner", "props": { "runSpeed": 9.5, "steerSpeed": 8.5, "jump": 8.6, "accel": 13.0 } }),
@@ -266,7 +266,7 @@ pub fn dungeon_scene() -> Value {
 
     // player: steel-blue ball with a faint personal light so it reads in the dark
     e.push(ent("player", &["player"], [0.0, 0.95, 5.6], [0.0, 0.0, 0.0], [0.9, 0.9, 0.9], vec![
-        mesh("sphere", json!({ "color": [0.34, 0.46, 0.82], "roughness": 0.28, "metallic": 0.45, "pattern": "stripes", "patternColor": [0.72, 0.80, 1.0], "patternScale": 3.0 })),
+        mesh("model:assets/damaged_helmet.glb", json!({ "color": [1.0, 1.0, 1.0] })),
         json!({ "type": "collider", "shape": "sphere", "radius": 0.5 }),
         json!({ "type": "rigidbody", "kind": "dynamic", "radius": 0.5, "gravityScale": 1.0, "bounciness": 0.0 }),
         json!({ "type": "script", "module": "player", "props": { "speed": 6.0, "jump": 9.6, "accel": 15.0 } }),
@@ -513,7 +513,7 @@ pub fn td_scene() -> Value {
             "active": false,
             "transform": { "position": [-11.8, 0.5, 0.0], "rotation": [0.0, 0.0, 0.0], "scale": [0.86, 0.86, 0.86] },
             "components": [
-                mesh("sphere", json!({ "color": [0.95, 0.22, 0.18], "roughness": 0.4, "emissive": [0.85, 0.10, 0.08], "emissiveIntensity": 1.2 })),
+                mesh("model:assets/duck.glb", json!({ "color": [1.0, 1.0, 1.0] })),
                 json!({ "type": "script", "module": "td_enemy", "props": { "speed": 1.75, "reward": 10.0 } }),
             ]
         }));
@@ -903,7 +903,7 @@ pub fn breakout_scene() -> Value {
             let y = 9.25 - r as f32 * 0.86;
             let col = row_col[r];
             e.push(ent(&format!("brick-{r}-{c}"), &["brick"], [x, y, 0.0], [0.0, 0.0, 0.0], [1.7, 0.6, 0.55], vec![
-                mesh("box", json!({ "color": col, "roughness": 0.35, "emissive": col, "emissiveIntensity": row_int[r] })),
+                mesh("model:assets/box_textured.glb", json!({ "color": [1.0, 1.0, 1.0], "emissive": col, "emissiveIntensity": row_int[r] * 0.55 })),
             ]));
         }
     }
@@ -1168,8 +1168,8 @@ pub fn flappy_scene() -> Value {
     ]));
 
     // bird
-    e.push(ent("bird", &["bird", "player"], [-4.5, 5.2, 0.0], [0.0, 0.0, 0.0], [0.74, 0.74, 0.74], vec![
-        mesh("sphere", json!({ "color": [1.0, 0.72, 0.18], "roughness": 0.3, "emissive": [0.9, 0.55, 0.10], "emissiveIntensity": 0.9, "pattern": "stripes", "patternColor": [1.0, 0.86, 0.45], "patternScale": 3.0 })),
+    e.push(ent("bird", &["bird", "player"], [-4.5, 5.2, 0.0], [0.0, 0.0, 0.0], [0.44, 0.44, 0.44], vec![
+        mesh("model:assets/duck.glb", json!({ "color": [1.0, 1.0, 1.0], "emissive": [0.5, 0.32, 0.08], "emissiveIntensity": 0.5 })),
         json!({ "type": "script", "module": "flap_bird", "props": { "gravity": 19.0, "flap": 5.4, "goal": 10.0 } }),
         json!({ "type": "light", "color": [1.0, 0.78, 0.35], "intensity": 1.2, "range": 6.0 }),
     ]));
@@ -1466,7 +1466,7 @@ pub fn physics_scene() -> Value {
 
     // player: heavy bouncy wrecking ball; hard landings emit a shockwave
     e.push(ent("player", &["player"], [0.0, 0.6, 4.0], [0.0, 0.0, 0.0], [1.1, 1.1, 1.1], vec![
-        mesh("sphere", json!({ "color": [1.0, 0.42, 0.20], "roughness": 0.26, "metallic": 0.15, "pattern": "stripes", "patternColor": [1.0, 0.72, 0.42], "patternScale": 3.0, "emissive": [0.55, 0.20, 0.08], "emissiveIntensity": 0.7 })),
+        mesh("model:assets/duck.glb", json!({ "color": [1.0, 1.0, 1.0], "emissive": [0.30, 0.18, 0.06], "emissiveIntensity": 0.4 })),
         json!({ "type": "collider", "shape": "sphere", "radius": 0.5 }),
         json!({ "type": "rigidbody", "kind": "dynamic", "radius": 0.5, "gravityScale": 1.0, "bounciness": 0.22, "friction": 0.32, "damping": 0.12 }),
         json!({ "type": "script", "module": "phy_player", "props": { "speed": 6.6, "jump": 9.6, "accel": 14.0 } }),
@@ -1883,6 +1883,491 @@ Skeletal animation: glTF skins (joints / weights / inverse bind matrices) + anim
 aether validate .
 aether shot . --out frame.png --ticks 120
 aether shot . --out seq.png --seq 30,120,240,330 --width 1280 --height 720
+aether run .
+```
+"#;
+
+
+// ===========================================================================
+// ARENA — "Iron Arena": sword-wielding skinned hero vs shadow drones.
+// Exercises: bone attachment (sword in the right hand), smooth camera + shake,
+// attack arc + hit detection via in_radius, knockback, waves, HUD, SFX, VFX.
+// ===========================================================================
+
+pub fn arena_scene() -> Value {
+    let mut e: Vec<Value> = vec![];
+
+    e.push(ent("camera", &["camera"], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [1.0, 1.0, 1.0], vec![json!({
+        "type": "camera", "kind": "orbit", "target": "hero",
+        "distance": 8.8, "yaw": 0.30, "pitch": 0.36, "fov": 50.0, "sway": 0.03, "smoothing": 5.5
+    })]));
+
+    // ---- arena ----
+    e.push(ent("ground", &["ground", "static"], [0.0, -0.40, 0.0], [0.0, 0.0, 0.0], [70.0, 0.8, 70.0], vec![
+        mesh("box", json!({ "color": [0.035, 0.032, 0.06], "roughness": 0.9, "pattern": "tiles", "patternColor": [0.018, 0.016, 0.032], "patternScale": 0.7 })),
+        collider_box(),
+        rb("static"),
+    ]));
+    e.push(ent("arena-floor", &[], [0.0, 0.02, 0.0], [0.0, 0.0, 0.0], [15.6, 0.1, 15.6], vec![
+        mesh("cylinder", json!({ "color": [0.135, 0.12, 0.19], "roughness": 0.32, "metallic": 0.25, "pattern": "tiles", "patternColor": [0.045, 0.04, 0.08], "patternScale": 0.5 })),
+    ]));
+    e.push(ent("arena-rim", &[], [0.0, 0.004, 0.0], [0.0, 0.0, 0.0], [16.9, 0.05, 16.9], vec![
+        mesh("cylinder", json!({ "color": [0.85, 0.25, 0.45], "roughness": 0.3, "emissive": [0.95, 0.22, 0.45], "emissiveIntensity": 1.35 })),
+    ]));
+    // pylons with floating crystals at the four corners
+    let pylon = json!({ "color": [0.22, 0.19, 0.26], "roughness": 0.8, "pattern": "bricks", "patternColor": [0.08, 0.07, 0.11], "patternScale": 2.2 });
+    let corners: [(f32, f32); 4] = [(-7.0, -7.0), (7.0, -7.0), (-7.0, 7.0), (7.0, 7.0)];
+    for (k, (x, z)) in corners.iter().enumerate() {
+        e.push(ent(&format!("pylon-{k}"), &[], [*x, 1.6, *z], [0.0, 0.0, 0.0], [1.0, 3.2, 1.0], vec![
+            mesh("cylinder", pylon.clone()),
+        ]));
+        e.push(ent(&format!("pylon-crystal-{k}"), &[], [*x, 3.75, *z], [0.0, 0.0, 0.0], [0.6, 0.9, 0.6], vec![
+            mesh("octa", json!({ "color": [1.0, 0.35, 0.5], "roughness": 0.25, "emissive": [1.0, 0.28, 0.45], "emissiveIntensity": 1.8 })),
+            json!({ "type": "script", "module": "float", "props": { "amp": 0.12, "speed": 1.2, "spin": 0.9 } }),
+        ]));
+    }
+    // stage lights
+    let lights: [(&str, [f32; 3], [f32; 3], f32, f32); 3] = [
+        ("light-key", [-4.5, 7.0, 5.5], [1.0, 0.86, 0.76], 1.35, 19.0),
+        ("light-fill", [5.5, 5.0, 4.5], [0.72, 0.48, 1.0], 1.0, 17.0),
+        ("light-rim", [0.0, 6.2, -6.5], [0.42, 0.78, 1.0], 1.45, 17.0),
+    ];
+    for (id, p, col, inten, rng) in lights {
+        e.push(ent(id, &[], p, [0.0, 0.0, 0.0], [1.0, 1.0, 1.0], vec![
+            json!({ "type": "light", "color": col, "intensity": inten, "range": rng }),
+        ]));
+    }
+
+    // ---- hero: skinned figure + sword attached to the right-hand bone ----
+    e.push(ent("hero", &["player", "hero"], [0.0, 0.85, 0.0], [0.0, 0.0, 0.0], [1.55, 1.55, 1.55], vec![
+        mesh("model:assets/hero.glb", json!({ "color": [1.0, 1.0, 1.0], "animation": "anim0", "animSpeed": 1.1 })),
+        json!({ "type": "collider", "shape": "sphere", "radius": 0.5 }),
+        json!({ "type": "rigidbody", "kind": "dynamic", "radius": 0.5, "bounciness": 0.0, "friction": 0.25, "damping": 0.1 }),
+        json!({ "type": "script", "module": "arena_hero", "props": { "speed": 6.4, "accel": 16.0, "attack_cd": 0.38, "swing": 0.30, "range": 2.8 } }),
+        json!({ "type": "light", "color": [0.50, 0.72, 1.0], "intensity": 1.25, "range": 7.5 }),
+    ]));
+    e.push(ent("sword", &["weapon"], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [1.75, 1.75, 1.75], vec![
+        json!({ "type": "mesh", "shape": "model:assets/sword.glb", "material": { "color": [1.0, 1.0, 1.0] }, "attachTo": "hero", "attachBone": "Skeleton_arm_joint_R__3_" }),
+    ]));
+
+    // ---- shadow drones (pool of 6, activated in two waves) ----
+    for k in 0..6 {
+        e.push(json!({
+            "id": format!("drone-{k}"),
+            "tags": ["enemy"],
+            "active": false,
+            "transform": { "position": [0.0, 1.0, 0.0], "rotation": [0.0, 0.0, 0.0], "scale": [1.0, 1.35, 1.0] },
+            "components": [
+                mesh("octa", json!({ "color": [1.0, 0.28, 0.22], "roughness": 0.25, "emissive": [1.0, 0.20, 0.14], "emissiveIntensity": 1.7 })),
+                json!({ "type": "script", "module": "arena_drone", "props": { "speed": 1.95 } }),
+            ]
+        }));
+    }
+
+    // ---- director + autoplay ----
+    e.push(ent("director", &["director"], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [1.0, 1.0, 1.0], vec![
+        json!({ "type": "script", "module": "arena_director", "props": {} }),
+    ]));
+    e.push(ent("autoplay", &["autoplay"], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [1.0, 1.0, 1.0], vec![
+        json!({ "type": "script", "module": "arena_autoplay", "props": {} }),
+    ]));
+
+    json!({
+        "meta": {
+            "environment": {
+                "sky": {
+                    "top": [0.020, 0.022, 0.065],
+                    "horizon": [0.24, 0.10, 0.22],
+                    "bottom": [0.020, 0.018, 0.040],
+                    "sunDir": [-0.35, 0.35, -0.86],
+                    "sunColor": [1.0, 0.50, 0.55],
+                    "sunSize": 0.04,
+                    "glow": 0.6,
+                    "stars": 0.7
+                },
+                "ambient": { "sky": [0.24, 0.22, 0.40], "ground": [0.14, 0.10, 0.14], "intensity": 0.50 },
+                "fog": { "color": [0.10, 0.06, 0.12], "density": 0.006 },
+                "sun": { "color": [1.0, 0.60, 0.62], "intensity": 1.5, "fromSky": true }
+            },
+            "render": { "exposure": 0.95, "bloom": 0.55, "vignette": 0.45, "fog": 1.0 },
+            "gravity": 22.0
+        },
+        "entities": e
+    })
+}
+
+pub const ARENA_HERO: &str = r#"// Sword hero: WASD to move (turns smoothly to face travel), Space to jump, J/K/E to slash.
+// The sword is a separate model attached to the right-hand bone; the attack drives its local rotation
+// with a smoothstep arc, spawns slash VFX and hits drones inside the forward radius.
+fn tick(ctx) {
+    let dt = ctx.dt();
+    let speed = ctx.prop_num("speed", 6.2);
+    let accel = ctx.prop_num("accel", 16.0) * dt;
+    let k = if accel > 1.0 { 1.0 } else { accel };
+    let ix = ctx.input_axis("left", "right");
+    let iz = ctx.input_axis("forward", "back");
+    ctx.set_vel_x(ctx.vel_x() + (ix * speed - ctx.vel_x()) * k);
+    ctx.set_vel_z(ctx.vel_z() + (iz * speed - ctx.vel_z()) * k);
+    if ctx.input("jump") && ctx.grounded() {
+        ctx.set_vel_y(9.4);
+        ctx.emit("jump");
+        ctx.sfx("jump");
+    }
+
+    let hx = ctx.pos_x();
+    let hy = ctx.pos_y();
+    let hz = ctx.pos_z();
+    let vx = ctx.vel_x();
+    let vz = ctx.vel_z();
+    let spd = sqrt(vx * vx + vz * vz);
+    let pi = 3.14159265;
+
+    // keep the hero inside the arena
+    let rr = sqrt(hx * hx + hz * hz);
+    if rr > 6.4 {
+        ctx.set_pos(hx / rr * 6.4, hy, hz / rr * 6.4);
+        ctx.set_vel_x(0.0);
+        ctx.set_vel_z(0.0);
+    }
+
+    // smooth facing (model forward = +Z)
+    let face = ctx.st_num("face", 0.0);
+    if spd > 0.4 {
+        let target = atan2(vx, vz);
+        let d = target - face;
+        if d > pi { d = d - 2.0 * pi; }
+        if d < -pi { d = d + 2.0 * pi; }
+        let tk = if dt * 12.0 > 1.0 { 1.0 } else { dt * 12.0 };
+        face = face + d * tk;
+        ctx.st_set("face", face);
+    }
+    ctx.set_rot(0.0, face, 0.0);
+
+    // walk cycle speeds up with movement, settles to a slow idle sway when standing
+    if spd > 0.5 { ctx.anim_speed(1.3); } else { ctx.anim_speed(0.25); }
+
+    // ---- attack ----
+    let cd = ctx.st_num("cd", 0.0) - dt;
+    let atk = ctx.st_num("atk", 0.0);
+    let dur = ctx.prop_num("swing", 0.30);
+    let swing_id = ctx.st_num("swing_id", 0.0);
+    let atk_new = atk;
+    if ctx.input("attack") && cd <= 0.0 && atk <= 0.0 {
+        atk_new = dur;
+        swing_id = swing_id + 1.0;
+        ctx.st_set("swing_id", swing_id);
+        ctx.gset("swing", swing_id);
+        ctx.st_set("hit_done", 0.0);
+        ctx.sfx("whoosh");
+        // small forward lunge
+        ctx.set_vel_x(ctx.vel_x() + sin(face) * 2.2);
+        ctx.set_vel_z(ctx.vel_z() + cos(face) * 2.2);
+    }
+    if atk_new > 0.0 {
+        let p = 1.0 - atk_new / dur;
+        let e = p * p * (3.0 - 2.0 * p);
+        let ang = -1.05 + e * 3.0;
+        ctx.set_rot_of("sword", 0.25, 0.0, ang);
+        let fx = hx + sin(face) * 1.05;
+        let fz = hz + cos(face) * 1.05;
+        if p > 0.18 && p < 0.85 {
+            // glowing slash trail in front of the hero
+            ctx.burst(fx, hy + 0.25, fz, 1, 0.35, 0.45, 0.86, 1.0);
+        }
+        if p >= 0.42 && ctx.st_num("hit_done", 0.0) < 0.5 {
+            ctx.st_set("hit_done", 1.0);
+            ctx.ring(fx, hy + 0.1, fz, 0.45, 0.85, 1.0, 2.8);
+            ctx.burst(fx, hy + 0.25, fz, 16, 4.8, 0.55, 0.88, 1.0);
+            let rng = ctx.prop_num("range", 2.7);
+            let hit_any = false;
+            for id2 in ctx.in_radius(hx, hy, hz, rng, "enemy") {
+                let hp = ctx.gnum("hp:" + id2, 0.0);
+                if hp > 0.0 && ctx.gnum("hitmark:" + id2, 0.0) != swing_id {
+                    ctx.gset("hitmark:" + id2, swing_id);
+                    ctx.gadd("hp:" + id2, -1.0);
+                    hit_any = true;
+                }
+            }
+            if hit_any {
+                ctx.shake(0.65);
+                ctx.sfx("brick");
+                ctx.flash(0.55, 0.85, 1.0, 0.16);
+                ctx.emit("slash_hit");
+            }
+        }
+        atk_new = atk_new - dt;
+        if atk_new <= 0.0 {
+            atk_new = 0.0;
+        }
+    }
+    if atk_new <= 0.0 {
+        // resting guard pose: sword held up and slightly forward
+        ctx.set_rot_of("sword", 0.15, 0.0, 0.55);
+    }
+    ctx.st_set("cd", cd);
+    ctx.st_set("atk", atk_new);
+
+    // ---- contact damage from drones ----
+    let inv = ctx.st_num("inv", 0.0) - dt;
+    ctx.st_set("inv", inv);
+    if inv <= 0.0 {
+        let near = ctx.in_radius(hx, hy, hz, 1.15, "enemy");
+        if near.len() > 0 {
+            let hp = ctx.gadd("hp", -1.0);
+            ctx.st_set("inv", 1.15);
+            ctx.shake(0.9);
+            ctx.flash(1.0, 0.25, 0.20, 0.30);
+            ctx.sfx("hit");
+            ctx.burst(hx, hy, hz, 14, 3.5, 1.0, 0.35, 0.28);
+            let e0 = near[0];
+            let dx = hx - ctx.pos_of_x(e0);
+            let dz = hz - ctx.pos_of_z(e0);
+            let l = sqrt(dx * dx + dz * dz) + 0.001;
+            ctx.set_vel_x(ctx.vel_x() + dx / l * 5.5);
+            ctx.set_vel_z(ctx.vel_z() + dz / l * 5.5);
+            ctx.emit("hurt");
+            if hp <= 0.0 { ctx.emit("lose"); }
+        }
+    }
+}
+"#;
+
+pub const ARENA_DRONE: &str = r#"// Shadow drone: chases the hero, gets knocked back and flashes when slashed.
+fn start(ctx) {
+    let id = ctx.self_id();
+    let sx = ctx.gnum("sx:" + id, 4.0);
+    let sz = ctx.gnum("sz:" + id, 0.0);
+    ctx.set_pos(sx, 1.0, sz);
+    ctx.st_set("vx", 0.0);
+    ctx.st_set("vz", 0.0);
+    ctx.st_set("flash", 0.0);
+    ctx.st_set("ph", sx * 0.7 + sz * 0.4);
+    ctx.st_set("last_hp", ctx.gnum("hp:" + id, 2.0));
+}
+
+fn tick(ctx) {
+    let id = ctx.self_id();
+    let dt = ctx.dt();
+    let t = ctx.time();
+    let hp = ctx.gnum("hp:" + id, 0.0);
+    if hp <= 0.0 {
+        ctx.burst_self(18, 4.2, 1.0, 0.42, 0.28);
+        ctx.ring_self(1.0, 0.45, 0.30, 2.2);
+        ctx.sfx("explode");
+        ctx.shake(0.45);
+        ctx.set_active(id, false);
+        ctx.gadd("alive", -1.0);
+        ctx.gadd("kills", 1.0);
+        ctx.gadd("score", 10.0);
+        ctx.emit("kill");
+        return;
+    }
+    let x = ctx.pos_x();
+    let z = ctx.pos_z();
+    let vx = ctx.st_num("vx", 0.0);
+    let vz = ctx.st_num("vz", 0.0);
+    let last = ctx.st_num("last_hp", hp);
+    if hp < last {
+        ctx.st_set("last_hp", hp);
+        ctx.st_set("flash", 0.16);
+        let hx = ctx.pos_of_x("hero");
+        let hz = ctx.pos_of_z("hero");
+        let dx = x - hx;
+        let dz = z - hz;
+        let l = sqrt(dx * dx + dz * dz) + 0.001;
+        vx = vx + dx / l * 9.5;
+        vz = vz + dz / l * 9.5;
+        ctx.burst_self(8, 3.0, 1.0, 0.75, 0.45);
+    }
+    // chase the hero
+    let hx = ctx.pos_of_x("hero");
+    let hz = ctx.pos_of_z("hero");
+    let dx = hx - x;
+    let dz = hz - z;
+    let d = sqrt(dx * dx + dz * dz) + 0.001;
+    let sp = ctx.prop_num("speed", 1.95);
+    if d > 1.15 {
+        let kk = if dt * 3.0 > 1.0 { 1.0 } else { dt * 3.0 };
+        vx = vx + (dx / d * sp - vx) * kk;
+        vz = vz + (dz / d * sp - vz) * kk;
+    } else {
+        let kk = if dt * 4.0 > 1.0 { 1.0 } else { dt * 4.0 };
+        vx = vx * (1.0 - kk);
+        vz = vz * (1.0 - kk);
+    }
+    let nx = x + vx * dt;
+    let nz = z + vz * dt;
+    let rr = sqrt(nx * nx + nz * nz);
+    if rr > 6.9 {
+        nx = nx / rr * 6.9;
+        nz = nz / rr * 6.9;
+        vx = 0.0;
+        vz = 0.0;
+    }
+    ctx.st_set("vx", vx);
+    ctx.st_set("vz", vz);
+    let ph = ctx.st_num("ph", 0.0);
+    ctx.set_pos(nx, 1.0 + (t * 3.0 + ph).sin() * 0.14, nz);
+    ctx.set_rot(0.0, t * 2.4 + ph, 0.0);
+    let fl = ctx.st_num("flash", 0.0) - dt;
+    ctx.st_set("flash", fl);
+    if fl > 0.0 {
+        ctx.set_emissive(1.0, 0.92, 0.65);
+    } else {
+        ctx.set_emissive(1.0, 0.20, 0.14);
+    }
+    let s = if fl > 0.0 { 1.25 } else { 1.0 };
+    ctx.set_scale(s, 1.35 * s, s);
+}
+"#;
+
+pub const ARENA_DIRECTOR: &str = r#"// Spawns shadow drones in two waves of three, tracks HP/score, decides win/lose, draws the HUD.
+fn start(ctx) {
+    ctx.gset("hp", 8.0);
+    ctx.gset("score", 0.0);
+    ctx.gset("kills", 0.0);
+    ctx.gset("alive", 0.0);
+    ctx.gset("spawned", 0.0);
+    ctx.gset("swing", 0.0);
+    ctx.st_set("timer", 1.0);
+    ctx.st_set("banner", 0.0);
+    ctx.st_set("won", 0.0);
+    ctx.st_set("lost", 0.0);
+}
+
+fn tick(ctx) {
+    let dt = ctx.dt();
+    let hp = ctx.gnum("hp", 8.0);
+    let score = ctx.gnum("score", 0.0);
+    let kills = ctx.gnum("kills", 0.0);
+    let alive = ctx.gnum("alive", 0.0);
+    let spawned = ctx.gnum("spawned", 0.0);
+    let won = ctx.st_num("won", 0.0);
+    let lost = ctx.st_num("lost", 0.0);
+
+    // HUD
+    ctx.hud_rect(16.0, 14.0, 620.0, 46.0, 0.03, 0.03, 0.08, 0.62);
+    ctx.hud_text(28.0, 27.0, 18.0, "HP " + ctx.to_i(hp) + "   SCORE " + ctx.to_i(score) + "   ENEMIES " + ctx.to_i(6.0 - kills), 1.0, 0.86, 0.62, 1.0);
+    let banner = ctx.st_num("banner", 0.0) - dt;
+    ctx.st_set("banner", banner);
+    if banner > 0.0 {
+        ctx.hud_text_c(640.0, 110.0, 40.0, "WAVE " + ctx.to_i(spawned / 3.0), 1.0, 0.72, 0.55, 1.0);
+    }
+
+    if hp <= 0.0 {
+        if lost < 0.5 {
+            ctx.st_set("lost", 1.0);
+            ctx.sfx("lose");
+            ctx.emit("lose");
+        }
+        ctx.hud_text_c(640.0, 300.0, 56.0, "DEFEATED", 1.0, 0.35, 0.32, 1.0);
+        return;
+    }
+    if spawned >= 6.0 && alive <= 0.0 {
+        if won < 0.5 {
+            ctx.st_set("won", 1.0);
+            ctx.sfx("win");
+            ctx.emit("win");
+            ctx.ring(ctx.pos_of_x("hero"), 1.0, ctx.pos_of_z("hero"), 0.5, 0.9, 1.0, 6.5);
+            ctx.burst(ctx.pos_of_x("hero"), 1.2, ctx.pos_of_z("hero"), 40, 6.5, 1.0, 0.85, 0.45);
+            ctx.flash(1.0, 0.90, 0.65, 0.35);
+        }
+        ctx.hud_text_c(640.0, 300.0, 56.0, "VICTORY", 0.55, 1.0, 0.75, 1.0);
+        return;
+    }
+    if won > 0.5 { return; }
+
+    let timer = ctx.st_num("timer", 0.0) - dt;
+    if alive <= 0.0 && spawned < 6.0 && timer <= 0.0 {
+        let pts = [[5.2, 0.0], [-5.2, 0.0], [0.0, 5.2], [0.0, -5.2], [3.8, 3.8], [-3.8, -3.8]];
+        let i = 0;
+        while i < 3 && spawned < 6.0 {
+            let idx = ctx.to_i(ctx.gnum("spawned", 0.0));
+            let p = pts[idx];
+            let id = ctx.id_of("drone-", idx);
+            ctx.gset("sx:" + id, p[0]);
+            ctx.gset("sz:" + id, p[1]);
+            ctx.gset("hp:" + id, 2.0);
+            ctx.gset("hitmark:" + id, 0.0);
+            ctx.gadd("alive", 1.0);
+            ctx.set_active(id, true);
+            ctx.gadd("spawned", 1.0);
+            i = i + 1;
+        }
+        ctx.st_set("banner", 1.4);
+        ctx.st_set("timer", 2.5);
+        ctx.sfx("wave");
+    } else if timer > 0.0 {
+        ctx.st_set("timer", timer);
+    }
+}
+"#;
+
+pub const ARENA_AUTOPLAY: &str = r#"// Autoplay: walk to the nearest drone and slash it when in range.
+fn tick(ctx) {
+    let hx = ctx.pos_of_x("hero");
+    let hz = ctx.pos_of_z("hero");
+    let best = 999.0;
+    let tx = hx;
+    let tz = hz;
+    let found = false;
+    for id in ctx.find_all("enemy") {
+        if ctx.active(id) && ctx.gnum("hp:" + id, 0.0) > 0.0 {
+            let dx = ctx.pos_of_x(id) - hx;
+            let dz = ctx.pos_of_z(id) - hz;
+            let d = sqrt(dx * dx + dz * dz);
+            if d < best {
+                best = d;
+                tx = ctx.pos_of_x(id);
+                tz = ctx.pos_of_z(id);
+                found = true;
+            }
+        }
+    }
+    if !found {
+        ctx.press("left", false);
+        ctx.press("right", false);
+        ctx.press("forward", false);
+        ctx.press("back", false);
+        ctx.press("attack", false);
+        return;
+    }
+    let dx = tx - hx;
+    let dz = tz - hz;
+    ctx.press("right", dx > 0.35);
+    ctx.press("left", dx < -0.35);
+    ctx.press("back", dz > 0.35);
+    ctx.press("forward", dz < -0.35);
+    ctx.press("attack", best < 2.15);
+}
+"#;
+
+pub const ARENA_README: &str = r#"# Iron Arena (sword hero action)
+
+A small action game built with Aether Engine: a skinned hero with a sword attached to the right-hand
+bone fights waves of shadow drones.
+
+- WASD / arrows: move (the hero smoothly turns to face travel, walk cycle speeds up)
+- Space: jump
+- J / K / E: slash — smoothstep sword arc + glowing trail + shockwave ring + sparks; drones inside the
+  forward radius lose 1 HP and get knocked back with a hit flash; drones deal contact damage (0.95 s
+  invulnerability + knockback + camera shake).
+- Two waves of three drones; defeat all six to win (HP 0 = lose). HUD shows HP / SCORE / ENEMIES.
+
+Implementation notes:
+- `assets/hero.glb` = skinned character (CesiumMan); `assets/sword.glb` = generated sword (steel blade,
+  gold guard, energy glow).
+- The sword entity uses `"attachTo": "hero", "attachBone": "Skeleton_arm_joint_R__3_"` — the engine
+  multiplies `parentModel * boneWorld * localTransform` every frame, so the sword follows the hand bone.
+- `arena_hero.rhai` drives movement, facing, sword swing (via `ctx.set_rot_of("sword", ...)`), hit
+  detection (`ctx.in_radius`), damage, knockback and camera shake (`ctx.shake`).
+- `arena_drone.rhai` handles chase AI, knockback decay, hit flash and death VFX.
+- `arena_director.rhai` runs waves, HUD and win/lose; `arena_autoplay.rhai` lets `aether bot` play.
+
+```
+aether validate .
+aether bot .
+aether shot . --out frame.png --ticks 90
 aether run .
 ```
 "#;

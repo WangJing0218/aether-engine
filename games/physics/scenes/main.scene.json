@@ -1458,26 +1458,17 @@
           "material": {
             "color": [
               1.0,
-              0.42,
-              0.2
+              1.0,
+              1.0
             ],
             "emissive": [
-              0.55,
-              0.2,
-              0.08
+              0.3,
+              0.18,
+              0.06
             ],
-            "emissiveIntensity": 0.7,
-            "metallic": 0.15,
-            "pattern": "stripes",
-            "patternColor": [
-              1.0,
-              0.72,
-              0.42
-            ],
-            "patternScale": 3.0,
-            "roughness": 0.26
+            "emissiveIntensity": 0.4
           },
-          "shape": "sphere",
+          "shape": "model:assets/duck.glb",
           "type": "mesh"
         },
         {

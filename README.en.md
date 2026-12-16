@@ -1,22 +1,23 @@
-# Aether Engine — 0.2.0-preview (pre-1.0)
+# Aether Engine — 0.0.1 (initial revision; official release 0.1.0)
 
-> Status: the **initial public commit does not count as v1.0**. This is a pre-1.0 preview; v1.0 will be tagged once the feature set is complete (gates in `docs/COMPARISON.en.md` §9).
+> Status: the **initial public commit does not count as 0.1.0**. This is a 0.0.x preview; 0.1.0 will be tagged once the feature set is complete (gates in `docs/COMPARISON.en.md` §9).
 > Language: [中文](README.md) · **English**
-> Docs: [Engine comparison](docs/COMPARISON.en.md) · [AI pipeline evaluation](docs/AI_PIPELINE_EVAL.en.md) · [Assets & anti-decompile export](docs/ASSETS_AND_PROTECTION.en.md) · [Optimization roadmap](docs/OPTIMIZATION.en.md) (Chinese originals: `*.md`)
+> Docs: [Engine comparison](docs/COMPARISON.en.md) · [AI pipeline evaluation](docs/AI_PIPELINE_EVAL.en.md) · [Assets & anti-decompile export](docs/ASSETS_AND_PROTECTION.en.md) · [**Complete genre map (60 categories)**](docs/GAME_GENRES.en.md) · [Optimization roadmap](docs/OPTIMIZATION.en.md) (Chinese originals: `*.md`)
+> **All game demos (GIFs + stills)**: [`demo/index.html`](demo/index.html)
 >
 > A tiny, **AI-native game engine** written in **Rust** — same lane as Talos Engine:
 > an AI assistant (Claude Code / Codex / Cursor / any MCP-capable agent) **builds scenes, writes behaviours, imports AI models, play-tests, captures frames, verifies and fixes** in one closed loop.
 >
 > Single **10.97 MB** release binary (LTO + strip + embedded showcase animation assets; engine without showcase assets ≈ 6.7 MB), zero external runtime dependencies, cold start to a 1080p PNG in **~0.8 s**, deterministic simulation with state hashes.
-> Validated with **10 projects of different genres** (platformer, runner, top-down dungeon, model showcase, tower defense, breakout, flappy, physics sandbox, anime dance, skeletal-animation showcase) — all validate, all pass autoplay, all export to one encrypted executable.
+> Validated with **11 projects of different genres** (platformer, runner, top-down dungeon, model showcase, tower defense, breakout, flappy, physics sandbox, anime dance, skeletal-animation showcase) — all validate, all pass autoplay, all export to one encrypted executable.
 
-## What's new in 0.2.0-preview (vs the initial commit)
+## What's new in 0.0.1 (vs the initial commit)
 
 - **Physics**: sphere/box/AABB collisions, restitution, Coulomb friction, linear damping, momentum exchange, static sphere colliders, contact stream (`hit_speed`/`hit_normal`/`hit_other`), raycasts, radius queries (`in_radius`), impulses (`apply_impulse`), explosions (`explode`).
 - **VFX**: GPU particles (glow dots / expanding shockwave rings `ring` / `trail`), screen `flash`, post chromatic aberration, sky dithering.
 - **Procedural material detail**: noise mottling + `bricks / planks / grid / tiles` world-space patterns.
 - **Performance — built-in behaviours run as native Rust** (`src/native.rs`), bypassing the interpreter and per-tick snapshots: tower defense 3053-tick autoplay in **15 ms** (Rhai: 793 ms, ≈53×); breakout 3114 ticks in **2 ms** (Rhai: 136 ms, ≈68×); `AETHER_NO_NATIVE=1` forces Rhai for comparison.
-- **New templates**: `breakout` (Prism Breaker), `flappy` (Sky Flap), `physics` (Chain Reaction), `anime` (Hoshino Stage — 45-part chibi character with procedural dance), `showcase` (Model Showcase — skeletal animation demo).
+- **New templates**: `breakout` (Prism Breaker), `flappy` (Sky Flap), `physics` (Chain Reaction), `anime` (Hoshino Stage — 45-part chibi character with procedural dance), `showcase` (Model Showcase — skeletal animation demo), `arena` (Iron Arena — sword hero action with bone-attached weapon, combat VFX and camera shake).
 - **Visual upgrade**: all games re-materialed (brick roads/walls, floor tiles, neon grid) and re-FX'd (debris sparks, shockwave rings, flashes, trails, torch embers, beat sparkles).
 - **HUD / text**: built-in 5×7 pixel font atlas + screen-space HUD pipeline (virtual 720p canvas, auto-scaled); API `hud_rect / hud_text / hud_text_c / hud_bar`; tower defense, breakout, flappy, orb games, physics sandbox, anime stage and showcase all render HUDs.
 - **Procedural audio** (`src/audio.rs`): in-memory WAV synthesis (12+ effects: jump/coin/brick/shoot/hit/explode/win/...), triggered by `ctx.sfx(name)` and native behaviours; played live by `aether run`; `AETHER_MUTE=1` silences it.
@@ -42,6 +43,7 @@
 | **Chain Reaction** (`physics`) | physics sandbox · 3/4 view | night lab: tiles, brick walls, glowing bumpers | wrecking ball, hard landings fire shockwaves that blast crates & bouncy balls, collect 6 orbs → goal | 156 ticks (2 shockwaves, 7 crate thuds) |
 | **Hoshino Stage** (`anime`) | anime idol showcase · front camera | dreamy dusk stage: pink lights, tiled round stage, glowing ring, floating stars | 45-part chibi idol: idle sway → wave → 360° spin → jump, with blink, twin-tail lag, beat sparkles | deterministic loop demo (`--seq` for frames) |
 | **Model Showcase** (`showcase`) | animated asset showcase · orbit camera | dark tiled plaza + glowing rim + 3-light stage + purple dusk | skinned fox circling with Survey/Run/Walk clips, walking CesiumMan, PBR helmet turntable, robot/duck/trees | deterministic loop demo (HUD shows active clip) |
+| **Iron Arena** (`arena`) | sword-hero action arena · orbit camera | dark arena: tiles, glowing rim, corner pylons | skinned hero + energy sword bone-attached to right hand (`attachTo/attachBone`), J/K/E slash arc + shockwave ring + knockback + camera shake; 2 waves of 6 drones | 382 ticks (12 hits, 6 kills, 5 hurts) |
 
 **How the tower defense was built** (proving "a classic 3/4-view TD can be built fast"):
 - 3/4 top-down = `camera` orbit component (`target: focus`, `pitch 0.86`, `distance 26.5`, `fov 46`, no sway) framing the whole 26×22 board.
@@ -95,7 +97,7 @@ aether import-model . path/to/ai_model.glb --name hero --id hero --scale 1.5 --c
 | Dimension | Talos Engine 0.8.3 (invite beta, Dec 2026) | Aether Engine 0.2-preview (this project) |
 |---|---|---|
 | Access | Private invite-only builds, login to download | Source + single binary, works out of the box |
-| Genres validated | Action / platform / training sim | **10 templates**: collect-a-thon, runner, top-down dungeon, model showcase, tower defense, breakout, flappy, physics sandbox, anime dance, skeletal-animation showcase |
+| Genres validated | Action / platform / training sim | **11 templates**: collect-a-thon, runner, top-down dungeon, model showcase, tower defense, breakout, flappy, physics sandbox, anime dance, skeletal-animation showcase |
 | Install size | 174 MB installer (with editor) | **10.97 MB** single exe (embedded showcase assets); projects are 31–230 KB of text + models |
 | Stack | Rust + wgpu/Vulkan (closed source) | 100% Rust: wgpu 0.20 + winit 0.29 + Rhai + serde + image + aes-gcm |
 | Project format | `argus.project.json` + `*.scene.json` (entities + components) | `aether.project.json` + `*.scene.json` (same idea: entities + components + `meta` env) |
@@ -300,5 +302,5 @@ tools/              make_models.py, mcp_demo.py, mcp_model_demo.py, mcp_td_demo.
 
 ## 13. Versioning policy
 
-- `0.2.0-preview`: current stage (pre-1.0). The initial public commit (`f992eea`) is a prototype snapshot and **does not count as v1.0**.
-- `v1.0`: tagged once the gates in [`docs/COMPARISON.en.md`](docs/COMPARISON.en.md) §9 are met — **done**: skeletal animation, HUD, procedural SFX, hot reload, profiling, encrypted single-file export, CN/EN docs; **still open**: TS/JS scripting (or equivalent behaviour library), interactive UI (buttons/mouse), web export, two-platform verification, sequential-impulse physics/capsules/triggers, CI over all templates.
+- `0.0.1`: current stage (initial revision; official release 0.1.0). The initial public commit (`f992eea`) is a prototype snapshot and **does not count as 0.1.0**.
+- `0.1.0`: tagged once the gates in [`docs/COMPARISON.en.md`](docs/COMPARISON.en.md) §9 are met — **done**: skeletal animation, HUD, procedural SFX, hot reload, profiling, encrypted single-file export, CN/EN docs; **still open**: TS/JS scripting (or equivalent behaviour library), interactive UI (buttons/mouse), web export, two-platform verification, sequential-impulse physics/capsules/triggers, CI over all templates.

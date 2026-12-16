@@ -48,6 +48,7 @@ pub struct ModelPrimitive {
 /// glTF node (local TRS); `parent` links form the hierarchy used for animation & skinning.
 #[derive(Clone, Debug)]
 pub struct NodeDef {
+    pub name: String,
     pub parent: Option<usize>,
     pub t: V3,
     pub r: [f32; 4],
@@ -304,7 +305,8 @@ fn parse_glb(bytes: &[u8]) -> Result<Model> {
     let mut nodes: Vec<NodeDef> = Vec::with_capacity(ncount);
     for (i, n) in nodes_json.iter().enumerate() {
         let (t, r, s) = node_trs(n);
-        nodes.push(NodeDef { parent: parent[i], t, r, s });
+        let name = n.get("name").and_then(|v| v.as_str()).unwrap_or("").to_string();
+        nodes.push(NodeDef { name, parent: parent[i], t, r, s });
     }
     // parents-before-children order (roots first)
     let mut eval_order: Vec<usize> = vec![];
