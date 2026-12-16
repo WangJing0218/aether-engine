@@ -1,6 +1,7 @@
 # Aether Engine 与主流 / 其他优秀游戏引擎对比
 
 > 写于 2026-12-17。Aether 当前版本 **0.2.0-preview（pre-1.0）**：初版公开提交不算 v1.0，v1.0 留给功能全面后的版本。
+> 语言：**中文** · [English](COMPARISON.en.md)
 > 全流程 AI 开发适配性评测见 [`AI_PIPELINE_EVAL.md`](AI_PIPELINE_EVAL.md)（HUD、程序化音效、热重载、性能剖析已补齐）。
 > 高质量资产（glTF 骨骼动画）与防反编译单文件导出见 [`ASSETS_AND_PROTECTION.md`](ASSETS_AND_PROTECTION.md)。
 > 本文尽量客观：既写 Aether 的差异化优势，也写它和成熟引擎的真实差距。
@@ -30,8 +31,9 @@
 | 资产 | GLB（glTF 2.0 二进制，多材质 + baseColor 贴图 + mipmap）、OBJ + MTL；`inspect-model` / `import-model` / MCP `asset_*` |
 | AI 接口 | MCP 25 工具（场景读写/补丁校验、行为写入、资产导入、试玩步进、离屏截帧返回图片、自动通关、确定性自检、性能剖析、规则解释）+ 14 个 CLI 命令 |
 | 校验 | 26 条规则码（AE1xx/AE2xx）+ `explain_rule` |
-| 模板/样例 | 9 个可运行项目：Aether Garden（平台收集）、Neon Drift（夜跑）、Ember Vault（俯视地牢）、Model Garden（GLB/OBJ 展示）、Rune Siege（塔防）、Prism Breaker（打砖块）、Sky Flap（横版飞行）、Chain Reaction（物理沙盒）、Hoshino Stage（二次元偶像程序化舞蹈） |
-| 性能实测 | 自动通关耗时（release，bot）：塔防 3053 tick **15 ms**（Rhai 解释器版 793 ms，**≈53×**）；打砖块 3114 tick **2 ms**（Rhai 136 ms，**≈68×**）；物理沙盒 156 tick <1 ms（Rhai 15 ms）；冷启动到 1080p 成图 ~0.8 s |
+| 模板/样例 | **10 个可运行项目**：Aether Garden（平台收集）、Neon Drift（夜跑）、Ember Vault（俯视地牢）、Model Garden（GLB/OBJ 展示）、Rune Siege（塔防）、Prism Breaker（打砖块）、Sky Flap（横版飞行）、Chain Reaction（物理沙盒）、Hoshino Stage（二次元偶像程序化舞蹈）、Model Showcase（glTF 骨骼动画展厅） |
+| 动画与导出 | glTF 骨骼蒙皮 + 剪辑线性播放（Fox Survey/Run/Walk、CesiumMan 行走、DamagedHelmet PBR 展厅）；`aether export` 单文件 **AES-256-GCM 加密 `Game.exe`**（无明文场景/脚本/资产，内存解密） |
+| 性能实测 | 自动通关耗时（release，bot）：塔防 3053 tick **15 ms**（Rhai 解释器版 793 ms，**≈53×**）；打砖块 3114 tick **2 ms**（Rhai 136 ms，**≈68×**）；物理沙盒 156 tick <1 ms（Rhai 15 ms）；塔防剖析 0.006 ms/tick ≈ 17.5 万 tick/s；冷启动到 1080p 成图 ~0.8 s |
 
 ---
 
@@ -152,11 +154,11 @@
 
 Aether 目前是**独特但尚不完整**的引擎：在"AI 原生闭环 + 确定性 + 轻量"上是第一梯队思路，在"引擎完整性"上仍是早期原型（动画/音频/UI/编辑器/平台/生态均缺）。它不应该去和 Unreal/Unity 比画质与内容规模，而应把"**Agent 能否独立、快速、可验证地做完一个游戏并交付**"做成护城河。
 
-建议 **v1.0 验收门槛**（达到后再打 v1.0 tag）：
-1. 脚本：TypeScript/JS（QuickJS）或 Rust 行为库覆盖全部模板；脚本错误行列精确定位。
-2. 交互：UI/HUD/文本 + 鼠标拾取（射线已具备）。
-3. 内容：骨骼动画（glTF skins/animations）、音频（程序化或文件）、粒子发射器可配置。
-4. 物理：顺序冲量求解器、胶囊体、触发器、碰撞层/掩码、CCD。
-5. 分发：`aether export --web` 单页 WebGPU/HTML；Windows/Linux/macOS 至少两平台验证。
-6. 工程化：热重载、回放文件、剖析报告、CI 覆盖全部模板；编辑器/预览面板。
-7. 文档：中英文 README + 指南 + 示例库；MCP 工具 ≥ 40。
+建议 **v1.0 验收门槛**（达到后再打 v1.0 tag；✅ 已完成，⬜ 待完成）：
+1. 脚本：TypeScript/JS（QuickJS）或 Rust 行为库覆盖全部模板 ⬜；脚本错误行列精确定位 ⬜（内置模块已全部 Rust 原生 ✅）。
+2. 交互：HUD/文字 ✅ + 鼠标拾取与交互控件 ⬜（射线已具备）。
+3. 内容：骨骼动画 ✅（glTF skins/animations，线性剪辑；混合树/morph/IK ⬜）、音频 ✅ 基础程序化音效（多通道混音/BGM ⬜）、粒子发射器可配置 ⬜。
+4. 物理：✅ 球/盒/AABB 冲量法 + 摩擦/弹性/动量/射线/爆炸；⬜ 顺序冲量求解器、胶囊体、触发器、碰撞层/掩码、CCD。
+5. 分发：✅ 单文件 AES-256-GCM 加密 `Game.exe`；⬜ `aether export --web` 单页；⬜ Windows 之外至少再一平台验证。
+6. 工程化：✅ 热重载、✅ 剖析报告、✅ 加密导出；⬜ 回放文件、截图 diff、CI 覆盖全部模板、编辑器/预览面板。
+7. 文档：✅ 中英文 README + 4 篇双语文档；⬜ 指南/示例库扩充；⬜ MCP 工具 ≥ 40（当前 25）。

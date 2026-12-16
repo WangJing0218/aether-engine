@@ -1,6 +1,7 @@
 # Aether Engine 优化方向分析（对比 Unreal / Unity / Godot / Talos）
 
-> 写于 2026-12-17，基于 Aether Engine 0.1 原型（Rust + wgpu + Rhai，6.36 MB 单文件，5 个可通关游戏）的实测体验。
+> 写于 2026-12-17，基于 Aether Engine 原型（Rust + wgpu + Rhai，当前 0.2.0-preview：10.97 MB 单文件、10 个模板）的实测体验。语言：**中文** · [English](OPTIMIZATION.en.md)
+> 状态标记：✅ 已实现（物理/射线/爆炸、VFX、HUD/文字、程序化音效、热重载、性能剖析、Rust 原生行为、glTF 骨骼动画、防反编译加密导出、中英文文档）；⬜ 仍待实现（TS/JS 脚本、交互 UI/鼠标、Web 导出、顺序冲量求解器/胶囊/触发器、回放与截图 diff、音频多通道、动画混合）。详见英文版逐条标注。
 
 ---
 

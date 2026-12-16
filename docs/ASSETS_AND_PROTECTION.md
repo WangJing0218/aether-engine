@@ -1,7 +1,7 @@
 # 高质量资产（会动的演示）与防反编译导出
 
 > 对应两个诉求：① 资产不满意 → 做到 Unity/Godot 演示级的"素材 + 动起来"；② Godot 编译产物易被反编译 → Aether 的游戏导出必须防拆包、防读脚本、防改资源。
-> 版本：0.2.0-preview（pre-1.0）。
+> 版本：0.2.0-preview（pre-1.0）。语言：**中文** · [English](ASSETS_AND_PROTECTION.en.md)
 
 ---
 
