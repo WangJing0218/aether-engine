@@ -9,6 +9,13 @@ use serde::Serialize;
 use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, Mutex};
 
+/// Immediate-mode HUD command (virtual 720p pixel coordinates, origin top-left).
+#[derive(Clone, Debug)]
+pub enum HudCmd {
+    Rect { x: f32, y: f32, w: f32, h: f32, color: [f32; 4] },
+    Text { x: f32, y: f32, px: f32, text: String, color: [f32; 4] },
+}
+
 /// Deterministic GPU particle spawned by scripts through `ctx.burst* / ctx.ring* / ctx.trail`.
 /// `kind`: 0 = soft glow dot, 1 = expanding shockwave ring.
 #[derive(Clone, Debug)]
@@ -80,6 +87,10 @@ pub struct WorldBuf {
     /// Per-entity inverse mass (0 = not a dynamic body).
     pub inv_mass: Vec<f32>,
     pub ray_world: Arc<RayWorld>,
+    /// HUD commands queued this tick.
+    pub hud: Vec<HudCmd>,
+    /// Sound effect names triggered this tick.
+    pub audio: Vec<String>,
     pub rng: u64,
     pub logs: Vec<String>,
 }
@@ -478,6 +489,32 @@ pub fn build_engine() -> Engine {
             w.flash[2] = b as f32;
             w.flash[3] = (w.flash[3]).max(strength as f32).min(1.0);
         })
+    });
+
+    // --- HUD (immediate mode, virtual 720p canvas, origin top-left) ---
+    engine.register_fn("hud_rect", |ctx: &mut Ctx, x: f64, y: f64, w: f64, h: f64, r: f64, g: f64, b: f64, a: f64| {
+        ctx.with(|wb| wb.hud.push(HudCmd::Rect { x: x as f32, y: y as f32, w: w as f32, h: h as f32, color: [r as f32, g as f32, b as f32, a as f32] }))
+    });
+    engine.register_fn("hud_text", |ctx: &mut Ctx, x: f64, y: f64, px: f64, text: &str, r: f64, g: f64, b: f64, a: f64| {
+        ctx.with(|wb| wb.hud.push(HudCmd::Text { x: x as f32, y: y as f32, px: px as f32, text: text.to_string(), color: [r as f32, g as f32, b as f32, a as f32] }))
+    });
+    engine.register_fn("hud_text_c", |ctx: &mut Ctx, cx: f64, y: f64, px: f64, text: &str, r: f64, g: f64, b: f64, a: f64| {
+        ctx.with(|wb| {
+            let width = text.chars().count() as f32 * 6.0 * (px as f32 / 7.0);
+            wb.hud.push(HudCmd::Text { x: cx as f32 - width * 0.5, y: y as f32, px: px as f32, text: text.to_string(), color: [r as f32, g as f32, b as f32, a as f32] })
+        })
+    });
+    engine.register_fn("hud_bar", |ctx: &mut Ctx, x: f64, y: f64, w: f64, h: f64, frac: f64, r: f64, g: f64, b: f64| {
+        ctx.with(|wb| {
+            wb.hud.push(HudCmd::Rect { x: x as f32, y: y as f32, w: w as f32, h: h as f32, color: [0.04, 0.05, 0.10, 0.65] });
+            let f = (frac as f32).clamp(0.0, 1.0);
+            wb.hud.push(HudCmd::Rect { x: x as f32, y: y as f32, w: w as f32 * f, h: h as f32, color: [r as f32, g as f32, b as f32, 1.0] });
+        })
+    });
+
+    // --- audio ---
+    engine.register_fn("sfx", |ctx: &mut Ctx, name: &str| {
+        ctx.with(|w| w.audio.push(name.to_string()))
     });
 
     // --- physics queries & impulses ---

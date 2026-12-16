@@ -1,4 +1,6 @@
 mod assets;
+mod audio;
+mod font;
 mod headless;
 mod math;
 mod mcp;
@@ -110,6 +112,15 @@ enum Cmd {
         project: PathBuf,
         #[arg(long, default_value = "dist")]
         out: PathBuf,
+    },
+    /// Measure simulation speed: ms per tick, ticks per second, realtime headroom
+    Profile {
+        #[arg(default_value = ".")]
+        project: PathBuf,
+        #[arg(long, default_value_t = 600)]
+        ticks: u32,
+        #[arg(long)]
+        scene: Option<String>,
     },
     /// Show GPU adapter and engine info
     Doctor,
@@ -277,6 +288,12 @@ fn run(cli: Cli) -> anyhow::Result<()> {
                 "launcher": out.join("Play.bat").display().to_string(),
                 "note": "Run Play.bat (or `Game.exe run .`) to play. Everything is self-contained."
             }))?);
+            Ok(())
+        }
+        Cmd::Profile { project, ticks, scene } => {
+            let p = Project::open(&project)?;
+            let v = headless::profile(&p, scene.as_deref(), ticks)?;
+            println!("{}", serde_json::to_string_pretty(&v)?);
             Ok(())
         }
         Cmd::Doctor => {

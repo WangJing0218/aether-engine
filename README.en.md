@@ -1,6 +1,6 @@
 # Aether Engine — 0.2.0-preview (pre-1.0)
 
-[中文 README](README.md) · [Engine comparison (CN)](docs/COMPARISON.md) · [Optimization roadmap (CN)](docs/OPTIMIZATION.md)
+[中文 README](README.md) · [Engine comparison (CN)](docs/COMPARISON.md) · [AI pipeline evaluation (CN)](docs/AI_PIPELINE_EVAL.md) · [Optimization roadmap (CN)](docs/OPTIMIZATION.md)
 
 > **Versioning**: the initial public commit is a prototype snapshot and does **not** count as v1.0.
 > This is a pre-1.0 preview; v1.0 will be tagged once the feature set is complete (gates listed in `docs/COMPARISON.md` §9).
@@ -20,8 +20,14 @@ step the simulation, capture frames as images, run an autoplay critic and verify
   animated water, 8 point lights, procedural material patterns (`checker/stripes/bricks/planks/grid/tiles`) +
   noise detail, GLB/OBJ models with textures, bloom, ACES, vignette, chromatic aberration, screen flash, dithering.
 - **VFX**: GPU particles (glow dots, expanding shockwave rings), trails, bursts, embers, beat sparkles.
-- **AI tooling**: 24 MCP tools (scene read/patch with validation, behaviour write, asset import, play/step/capture,
-  autoplay critic, replay verify, rule explainer) + 13 CLI commands + 26 validation rule codes.
+- **AI tooling**: 25 MCP tools (scene read/patch with validation, behaviour write, asset import, play/step/capture,
+  autoplay critic, replay verify, profiling, rule explainer) + 14 CLI commands + 26 validation rule codes.
+- **HUD**: built-in 5x7 pixel font atlas + screen-space HUD pipeline (`hud_rect/hud_text/hud_bar`, virtual 720p canvas);
+  tower defense, breakout, flappy, orb games, physics sandbox and the anime stage all render HUDs.
+- **Audio**: procedural WAV synth in Rust (jump/coin/brick/shoot/hit/explode/win/...) played through winmm; `ctx.sfx(name)`.
+- **Hot reload**: `aether run` watches scenes/behaviours/assets and rebuilds the simulation on change.
+- **Profiling**: `aether profile [dir] --ticks N` and MCP `play_profile` (ms/tick, ticks/s, realtime headroom).
+- Full AI-pipeline evaluation vs Unity/Unreal/Godot/Talos: `docs/AI_PIPELINE_EVAL.md` (Chinese).
 
 ## 9 playable / showcase projects
 

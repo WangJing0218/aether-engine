@@ -1,7 +1,7 @@
 # Aether Engine（以太引擎）0.2.0-preview（pre-1.0）
 
 > 状态说明：**初版公开提交不算 v1.0**；当前为 pre-1.0 预览版，功能全面后再发布 v1.0（门槛见 `docs/COMPARISON.md` §9）。
-> 英文版：[README.en.md](README.en.md) · 对比主流引擎：[docs/COMPARISON.md](docs/COMPARISON.md) · 优化路线：[docs/OPTIMIZATION.md](docs/OPTIMIZATION.md)
+> 英文版：[README.en.md](README.en.md) · 对比主流引擎：[docs/COMPARISON.md](docs/COMPARISON.md) · AI 全流程适配评测：[docs/AI_PIPELINE_EVAL.md](docs/AI_PIPELINE_EVAL.md) · 优化路线：[docs/OPTIMIZATION.md](docs/OPTIMIZATION.md)
 >
 > 一个用 **Rust** 写的、小而美的 **AI 原生游戏引擎** —— 对标 Talos Engine 的定位：
 > 让 AI 助手（Claude Code / Codex / Cursor / 任何支持 MCP 的 Agent）**建场景、写脚本、导入 AI 建模、试玩、截帧验证、修复**，形成完整闭环。
@@ -17,6 +17,11 @@
 - **性能：内置行为 Rust 原生实现**（`src/native.rs`），绕过解释器与每帧快照：塔防 3053 tick 自动通关 **15 ms**（Rhai 版 793 ms，≈53×）；打砖块 3114 tick **2 ms**（Rhai 136 ms，≈68×）；可用 `AETHER_NO_NATIVE=1` 强制走 Rhai 对比。
 - **新增 4 个模板**：`breakout`（Prism Breaker 打砖块）、`flappy`（Sky Flap 横版飞行）、`physics`（Chain Reaction 物理沙盒）、`anime`（Hoshino Stage 二次元角色舞蹈：45 个程序化部件，待机/挥手/转圈/跳跃/眨眼/双马尾惯性摆动）。
 - **画质升级**：全部游戏重做材质（砖路、砖墙、地砖、霓虹网格）与特效（碎片火花、冲击波环、闪光、拖尾、火把余烬、节拍粒子）。
+- **HUD/文字系统**：内置 5×7 像素字体图集 + 屏幕空间 HUD 管线（虚拟 720p 画布自适应缩放），API `hud_rect / hud_text / hud_text_c / hud_bar`；塔防（金币/波次/生命/击杀/波次横幅/胜负）、打砖块、Flappy、光球类、物理沙盒、二次元舞台全部带 HUD。
+- **程序化音效**（`src/audio.rs`）：Rust 内存合成 WAV（12+ 种音效：jump/coin/brick/shoot/hit/explode/win…），`ctx.sfx(name)` + 原生行为自动触发，`aether run` 实时播放，`AETHER_MUTE=1` 静音。
+- **热重载**：`aether run` 轮询 `scenes/ behaviours/ assets/` 变化，改动文件后自动重建模拟并刷新场景。
+- **性能剖析**：`aether profile [dir] --ticks N` 与 MCP `play_profile` 输出 ms/tick、ticks/s、实时余量、实体/脚本/粒子/接触数。
+- **AI 全流程适配评测**：[docs/AI_PIPELINE_EVAL.md](docs/AI_PIPELINE_EVAL.md)（8 个阶段逐项打分 + 与 Unity/Unreal/Godot/Talos 对比 + 已补/仍缺清单）。
 
 ---
 
@@ -88,7 +93,7 @@ aether import-model . path/to/ai_model.glb --name hero --id hero --scale 1.5 --c
 | 场景编辑 | `scene.patch`（RFC 6902，`@id` 寻址实体） | `scene_patch`（add/replace/remove，`@id` 寻址；**先校验再落盘**，非法即拒） |
 | 资产 | 资产管线 + 编辑器 | **GLB/OBJ/MTL 导入**，`inspect-model` / `import-model` / MCP `asset_*`，自动包围盒与碰撞体 |
 | 游戏脚本 | TypeScript behaviours（`@argus/api` 的 `ctx`） | Rhai behaviours（`fn tick(ctx)` / `fn start(ctx)`，`ctx.*` API，每实体持久状态） |
-| AI 接口 | MCP 144 工具（默认 42） | **MCP 24 工具** + CLI 13 命令，覆盖 建→改→导入模型→验→跑→看→通关→回归 |
+| AI 接口 | MCP 144 工具（默认 42） | **MCP 25 工具** + CLI 14 命令，覆盖 建→改→导入模型→验→跑→看→通关→剖析→回归 |
 | 校验 | contract + 规则码 | **26 条规则码**（AE1xx 错误 / AE2xx 警告）+ `explain_rule` 自查 |
 | 试玩验证 | 内置试玩机器人 `critic.play` | `critic_play` / `aether bot`：确定性机器人自动收集 + 闯关 + 卡死/无进展诊断 |
 | 视觉验证 | `play.capture` 截帧给 AI 看 | `play_capture` 离屏渲染 PNG（作为 MCP image 内容返回）+ `aether shot` |
@@ -172,13 +177,13 @@ my-game/
 
 ---
 
-## 8. MCP 工具（24 个）与 AI 闭环
+## 8. MCP 工具（25 个）与 AI 闭环
 
 `aether mcp <project>` 启动 stdio JSON-RPC 服务器（协议 `2024-11-05`）。
 
 **读**：`project_info`、`scene_read`、`behaviour_list`、`behaviour_read`、`asset_list`、`asset_inspect`、`validate`、`critic_check`、`explain_rule`、`notes_read`
 **写（先校验/编译/解析再落盘，失败不改文件）**：`scene_patch`、`entity_add`、`entity_remove`、`behaviour_write`、`asset_import`、`project_create`、`notes_append`
-**跑与看**：`play_start`、`play_step`、`play_input`、`play_query`、`play_capture`（返回 PNG 的 MCP image 内容）、`critic_play`（自动通关验证）、`replay_verify`（确定性自检）
+**跑与看**：`play_start`、`play_step`、`play_input`、`play_query`、`play_capture`（返回 PNG 的 MCP image 内容）、`critic_play`（自动通关验证）、`replay_verify`（确定性自检）、`play_profile`（ms/tick 与实时余量剖析）
 
 推荐工作流：`project_info → scene_read / asset_inspect → scene_patch / entity_add / asset_import / behaviour_write → validate / critic_check → play_start → play_step / play_capture（看图）→ critic_play（通关证明）→ replay_verify`。
 
@@ -251,7 +256,7 @@ samples/            robot.glb、tree.obj+mtl、Duck.glb、BoxTextured.glb
 tools/              make_models.py（生成样例模型）、mcp_demo.py、mcp_model_demo.py、mcp_td_demo.py
 ```
 
-**当前限制（不藏着）**：脚本是 Rhai 而非 TypeScript；无 UI/HUD/文字与鼠标拾取（塔防用"滚到建造位按空格"代替点击）；无图形编辑器（定位为 AI 驱动 + 窗口试玩）；物理是「动态球体 vs 静态 AABB」，无射线/触发器/胶囊；模型不支持骨骼蒙皮动画、不支持纯 `.gltf`（外链资源）、不支持透明混合与法线/金属度贴图（仅 baseColor）；无音频/粒子/网络；前向 PBR-lite，无 GI/光追/体积云；单场景；MCP 24 工具（Talos 144）；仅 Windows 实测。
+**当前限制（不藏着）**：脚本是 Rhai 而非 TypeScript（内置模块为 Rust 原生）；HUD 仅矩形/文字/进度条，无按钮与鼠标拾取；无图形编辑器（定位为 AI 驱动 + 窗口试玩）；物理是球/盒/AABB 冲量法，无胶囊/触发器/CCD；模型不支持骨骼蒙皮动画、不支持纯 `.gltf`、不支持透明/法线贴图；音频为 winmm 单通道程序化音效（无 BGM 混音）；无网络/联机；前向 PBR-lite，无 GI/光追/体积云；单场景；MCP 25 工具（Talos 144）；仅 Windows 实测。详见 `docs/AI_PIPELINE_EVAL.md`。
 
 **下一步路线**（详见 `docs/COMPARISON.md` §9 的 v1.0 门槛与 `docs/OPTIMIZATION.md`）：TypeScript(QuickJS) 脚本 → UI/HUD/鼠标 → 骨骼动画 → 音频 → Web 导出 → 顺序冲量物理求解器/胶囊/触发器 → 热重载/回放/剖析 → 多场景与编辑器预览。
 

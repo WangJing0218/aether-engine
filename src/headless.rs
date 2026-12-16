@@ -304,6 +304,31 @@ fn dist2(a: [f32; 3], b: [f32; 3]) -> f32 {
 // Headless GPU rendering
 // ---------------------------------------------------------------------------
 
+/// Measure raw simulation throughput (no rendering) for a project.
+pub fn profile(project: &Project, scene: Option<&str>, ticks: u32) -> Result<Value> {
+    let (mut sim, _) = load_sim(project, scene)?;
+    let ticks = ticks.max(1);
+    let t0 = std::time::Instant::now();
+    sim.step_n(ticks);
+    let elapsed = t0.elapsed().as_secs_f64().max(1e-9);
+    let per_tick = elapsed / ticks as f64;
+    let headroom = (1.0 / 60.0) / per_tick;
+    Ok(serde_json::json!({
+        "ticks": ticks,
+        "elapsed_ms": (elapsed * 1000.0 * 100.0).round() / 100.0,
+        "ms_per_tick": (per_tick * 1000.0 * 1000.0).round() / 1000.0,
+        "ticks_per_second": (ticks as f64 / elapsed).round(),
+        "realtime_headroom_x": (headroom * 10.0).round() / 10.0,
+        "entities": sim.ids.len(),
+        "scripts": sim.scripts.len(),
+        "native_scripts": sim.scripts.iter().filter(|s| crate::native::is_native(&s.module)).count(),
+        "particles": sim.particles.len(),
+        "contacts": sim.contacts.len(),
+        "hash": format!("{:016x}", sim.state_hash()),
+        "errors": sim.errors,
+    }))
+}
+
 /// Render the current sim state of a project/scene to a PNG.
 pub fn shot_to_png(root: &Path, gpu: &mut Gpu, scene: &Scene, sim: &Sim, width: u32, height: u32, path: &Path) -> Result<()> {
     let data: RenderData = render::build_render(root, scene, sim, width, height);

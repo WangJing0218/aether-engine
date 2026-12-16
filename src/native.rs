@@ -388,6 +388,7 @@ fn native_tick(sim: &mut Sim, me: usize, module: &str, props: &Map, st: &mut Map
                                         sim.set_emissive_n(padi, [0.10, 0.11, 0.15]);
                                     }
                                     sim.emit_n("build");
+                                    sim.sfx("build");
                                     sim.burst_n([*padx, 1.0, *padz], 16, 3.8, [1.0, 0.78, 0.32]);
                                     sim.ring_n([*padx, 0.7, *padz], 2.6, [1.0, 0.78, 0.35]);
                                     built = true;
@@ -398,6 +399,7 @@ fn native_tick(sim: &mut Sim, me: usize, module: &str, props: &Map, st: &mut Map
                 }
                 sim.vel[me][1] = jump_v;
                 sim.emit_n("jump");
+                sim.sfx("jump");
             }
 
             if module == "phy_player" {
@@ -411,8 +413,11 @@ fn native_tick(sim: &mut Sim, me: usize, module: &str, props: &Map, st: &mut Map
                     sim.burst_n([x, y + 0.2, z], 24, 5.2, [0.6, 0.86, 1.0]);
                     sim.flash_n(0.50, 0.78, 1.0, 0.26);
                     sim.emit_n("shockwave");
+                    sim.sfx("explode");
                 }
                 sim.trail_n(sim.pos[me], [1.0, 0.52, 0.24], 0.30);
+                sim.hud_rect(18.0, 664.0, 356.0, 40.0, [0.03, 0.04, 0.09, 0.55]);
+                sim.hud_text(30.0, 676.0, 15.0, "JUMP + LAND HARD = SHOCKWAVE", [0.72, 0.90, 1.0, 1.0]);
             } else if module == "td_player" {
                 squash(me, sim, 0.9, sim.grounded[me], sim.vel[me][1], true);
             } else {
@@ -464,6 +469,7 @@ fn native_tick(sim: &mut Sim, me: usize, module: &str, props: &Map, st: &mut Map
                 sim.ring_n(p, 1.6, [1.0, 0.80, 0.40]);
                 sim.active[me] = false;
                 sim.emit_n("orb");
+                sim.sfx("coin");
             }
         }
 
@@ -473,7 +479,14 @@ fn native_tick(sim: &mut Sim, me: usize, module: &str, props: &Map, st: &mut Map
             let radius = prop_num(props, "radius", 1.9) as f32;
             let base = prop_num(props, "scale", 3.1) as f32;
             let tilt = prop_num(props, "tilt", 1.5708) as f32;
-            if sim.count_active_tag("orb") > 0 {
+            let remaining = sim.count_active_tag("orb");
+            sim.hud_rect(18.0, 16.0, 304.0, 48.0, [0.03, 0.04, 0.09, 0.55]);
+            if remaining > 0 {
+                sim.hud_text(32.0, 29.0, 21.0, format!("ORBS LEFT  {remaining}"), [1.0, 0.86, 0.55, 1.0]);
+            } else {
+                sim.hud_text(32.0, 29.0, 21.0, "GATE OPEN - GO!", [0.55, 0.92, 1.0, 1.0]);
+            }
+            if remaining > 0 {
                 sim.set_rot_n(me, [tilt, t * spin, 0.0]);
                 return;
             }
@@ -481,6 +494,7 @@ fn native_tick(sim: &mut Sim, me: usize, module: &str, props: &Map, st: &mut Map
                 st_set(st, "unlocked", 1.0);
                 sim.set_emissive_n(me, [0.10, 0.68, 0.95]);
                 sim.emit_n("gate-open");
+                sim.sfx("gate");
                 sim.burst_n(sim.pos[me], 24, 4.5, [0.30, 0.80, 1.0]);
                 sim.ring_n(sim.pos[me], 3.2, [0.35, 0.82, 1.0]);
                 sim.flash_n(0.35, 0.75, 1.0, 0.18);
@@ -492,6 +506,7 @@ fn native_tick(sim: &mut Sim, me: usize, module: &str, props: &Map, st: &mut Map
             if sim.dist_n(me, pi) < radius {
                 sim.set_emissive_n(me, [0.30, 1.0, 0.62]);
                 sim.emit_n("win");
+                sim.sfx("win");
                 sim.burst_n(sim.pos[me], 36, 6.0, [0.40, 1.0, 0.70]);
                 sim.ring_n(sim.pos[me], 4.2, [0.45, 1.0, 0.72]);
                 sim.flash_n(0.55, 1.0, 0.72, 0.32);
@@ -530,10 +545,24 @@ fn native_tick(sim: &mut Sim, me: usize, module: &str, props: &Map, st: &mut Map
         // ---------------- tower defense ----------------
         "td_director" => {
             let dtf = dt as f64;
+            // HUD top bar
+            let hgold = sim.gnum_n("gold", 0.0);
+            let hwave = sim.gnum_n("wave", 0.0);
+            let hlives = sim.gnum_n("lives", 10.0);
+            let hkills = sim.gnum_n("kills", 0.0);
+            sim.hud_rect(16.0, 14.0, 700.0, 46.0, [0.03, 0.05, 0.10, 0.62]);
+            sim.hud_text(28.0, 27.0, 18.0, format!("GOLD {hgold:.0}   WAVE {hwave:.0}/5   LIVES {hlives:.0}   KILLS {hkills:.0}"), [1.0, 0.86, 0.55, 1.0]);
+            let mut banner = st_get(st, "banner", 0.0) - dtf;
+            if banner > 0.0 {
+                st_set(st, "banner", banner);
+                sim.hud_text_c(640.0, 118.0, 44.0, &format!("WAVE {hwave:.0}"), [1.0, 0.82, 0.42, 1.0]);
+            }
             if sim.gnum_n("lives", 10.0) <= 0.0 {
                 if st_get(st, "lost", 0.0) < 0.5 {
                     st_set(st, "lost", 1.0);
                     sim.emit_n("lose");
+                    sim.sfx("lose");
+                    sim.hud_text_c(640.0, 320.0, 56.0, "DEFEAT", [1.0, 0.35, 0.32, 1.0]);
                 }
                 return;
             }
@@ -544,6 +573,8 @@ fn native_tick(sim: &mut Sim, me: usize, module: &str, props: &Map, st: &mut Map
                 if st_get(st, "won", 0.0) < 0.5 {
                     st_set(st, "won", 1.0);
                     sim.emit_n("win");
+                    sim.sfx("win");
+                    sim.hud_text_c(640.0, 320.0, 56.0, "VICTORY", [0.55, 1.0, 0.75, 1.0]);
                     sim.ring_n([0.0, 1.0, 0.0], 8.0, [0.5, 0.9, 1.0]);
                     sim.burst_n([0.0, 1.2, 0.0], 40, 6.5, [1.0, 0.85, 0.45]);
                     sim.flash_n(1.0, 0.90, 0.65, 0.35);
@@ -587,7 +618,9 @@ fn native_tick(sim: &mut Sim, me: usize, module: &str, props: &Map, st: &mut Map
                 st_set(st, "spawn_left", count);
                 st_set(st, "spawn_cd", 0.0);
                 st_set(st, "timer", 0.0);
+                st_set(st, "banner", 1.5);
                 sim.emit_num_n("wave", next);
+                sim.sfx("wave");
             } else {
                 st_set(st, "timer", timer);
             }
@@ -606,6 +639,7 @@ fn native_tick(sim: &mut Sim, me: usize, module: &str, props: &Map, st: &mut Map
                 sim.gadd_n("kills", 1.0);
                 sim.gadd_n("gold", prop_num(props, "reward", 10.0));
                 sim.emit_n("kill");
+                sim.sfx("hit");
                 return;
             }
             let wpi = st_get(st, "wp", 1.0) as usize;
@@ -675,6 +709,7 @@ fn native_tick(sim: &mut Sim, me: usize, module: &str, props: &Map, st: &mut Map
                     cd = 1.0 / rate as f64;
                     sim.set_emissive_n(me, [0.80, 0.96, 1.0]);
                     sim.emit_n("shot");
+                    sim.sfx("shoot");
                     sim.burst_n(sim.pos[me], 3, 2.2, [0.55, 0.86, 1.0]);
                     sim.ring_n(sim.pos[me], 0.9, [0.50, 0.82, 1.0]);
                 }
@@ -734,6 +769,11 @@ fn native_tick(sim: &mut Sim, me: usize, module: &str, props: &Map, st: &mut Map
             sim.set_emissive_n(me, [0.12, 0.70, 1.0]);
         }
         "brk_ball" => {
+            let hscore = sim.gnum_n("score", 0.0);
+            let hlives = sim.gnum_n("lives", 3.0);
+            let hleft = sim.gnum_n("bricks_left", 0.0);
+            sim.hud_rect(18.0, 16.0, 336.0, 42.0, [0.03, 0.04, 0.10, 0.58]);
+            sim.hud_text(30.0, 28.0, 17.0, format!("SCORE {hscore:.0}  LIVES {hlives:.0}  LEFT {hleft:.0}"), [0.76, 0.92, 1.0, 1.0]);
             if st_get(st, "done", 0.0) > 0.5 {
                 return;
             }
@@ -770,6 +810,7 @@ fn native_tick(sim: &mut Sim, me: usize, module: &str, props: &Map, st: &mut Map
                     vy = speed * ang.cos();
                     y = py + 0.22 + r;
                     sim.emit_n("bounce");
+                    sim.sfx("blip");
                     sim.burst_n([px, 1.3, 0.3], 6, 2.2, [0.25, 0.80, 1.0]);
                     sim.ring_n([px, 1.05, 0.3], 1.3, [0.25, 0.80, 1.0]);
                 }
@@ -804,6 +845,7 @@ fn native_tick(sim: &mut Sim, me: usize, module: &str, props: &Map, st: &mut Map
                     sim.gadd_n("bricks_left", -1.0);
                     sim.gadd_n("score", 10.0);
                     sim.emit_n("brick");
+                    sim.sfx("brick");
                     sim.burst_n([bx, by, 0.35], 12, 4.8, [1.0, 0.86, 0.58]);
                     sim.ring_n([bx, by, 0.35], 1.5, [1.0, 0.80, 0.45]);
                     sim.flash_n(1.0, 0.85, 0.55, 0.10);
@@ -813,10 +855,13 @@ fn native_tick(sim: &mut Sim, me: usize, module: &str, props: &Map, st: &mut Map
             if y < -1.6 {
                 let lives = sim.gadd_n("lives", -1.0);
                 sim.emit_n("miss");
+                sim.sfx("hit");
                 sim.burst_n([x, -0.5, 0.35], 16, 3.6, [1.0, 0.28, 0.26]);
                 sim.flash_n(1.0, 0.20, 0.18, 0.30);
                 if lives <= 0.0 {
                     sim.emit_n("lose");
+                    sim.sfx("lose");
+                    sim.hud_text_c(640.0, 300.0, 56.0, "GAME OVER", [1.0, 0.38, 0.34, 1.0]);
                     st_set(st, "done", 1.0);
                     return;
                 }
@@ -829,6 +874,8 @@ fn native_tick(sim: &mut Sim, me: usize, module: &str, props: &Map, st: &mut Map
             if sim.gnum_n("bricks_left", 1.0) <= 0.0 {
                 st_set(st, "done", 1.0);
                 sim.emit_n("win");
+                sim.sfx("win");
+                sim.hud_text_c(640.0, 300.0, 56.0, "CLEARED!", [1.0, 0.9, 0.55, 1.0]);
                 sim.burst_n([0.0, 5.2, 0.4], 48, 7.5, [1.0, 0.82, 0.40]);
                 sim.ring_n([0.0, 5.2, 0.4], 7.0, [1.0, 0.85, 0.5]);
                 sim.flash_n(1.0, 0.90, 0.65, 0.45);
@@ -852,6 +899,8 @@ fn native_tick(sim: &mut Sim, me: usize, module: &str, props: &Map, st: &mut Map
 
         // ---------------- flappy ----------------
         "flap_bird" => {
+            let hscore = sim.gnum_n("score", 0.0);
+            sim.hud_text_c(640.0, 30.0, 36.0, &format!("SCORE {hscore:.0} / 10"), [1.0, 0.96, 0.78, 1.0]);
             if st_get(st, "done", 0.0) > 0.5 {
                 return;
             }
@@ -863,6 +912,7 @@ fn native_tick(sim: &mut Sim, me: usize, module: &str, props: &Map, st: &mut Map
             if sim.input_n("jump") && vy <= 0.6 {
                 vy = flap_v;
                 sim.emit_n("flap");
+                sim.sfx("flap");
                 sim.burst_n(sim.pos[me], 4, 1.5, [1.0, 0.95, 0.72]);
             }
             let mut ny = y + vy * dt;
@@ -874,6 +924,7 @@ fn native_tick(sim: &mut Sim, me: usize, module: &str, props: &Map, st: &mut Map
             }
             if ny < 0.35 {
                 sim.emit_n("lose");
+                sim.sfx("hit");
                 st_set(st, "done", 1.0);
                 sim.burst_n(sim.pos[me], 16, 3.2, [1.0, 0.32, 0.26]);
                 return;
@@ -885,6 +936,8 @@ fn native_tick(sim: &mut Sim, me: usize, module: &str, props: &Map, st: &mut Map
                 let gap = sim.gnum_n(&format!("gap:{k}"), 4.0) as f32;
                 if (x - px).abs() < 0.45 + r && (ny > gap + half_gap - r || ny < gap - half_gap + r) {
                     sim.emit_n("lose");
+                    sim.sfx("hit");
+                    sim.hud_text_c(640.0, 320.0, 52.0, "CRASHED", [1.0, 0.40, 0.34, 1.0]);
                     st_set(st, "done", 1.0);
                     sim.burst_n(sim.pos[me], 16, 3.2, [1.0, 0.32, 0.26]);
                     return;
@@ -894,10 +947,13 @@ fn native_tick(sim: &mut Sim, me: usize, module: &str, props: &Map, st: &mut Map
                     sim.gset_n(&skey, 1.0);
                     let s = sim.gadd_n("score", 1.0);
                     sim.emit_n("pass");
+                    sim.sfx("coin");
                     sim.burst_n(sim.pos[me], 8, 2.6, [0.55, 0.95, 0.60]);
                     sim.ring_n(sim.pos[me], 1.6, [0.55, 0.95, 0.62]);
                     if s >= prop_num(props, "goal", 10.0) {
                         sim.emit_n("win");
+                        sim.sfx("win");
+                        sim.hud_text_c(640.0, 320.0, 52.0, "YOU MADE IT!", [1.0, 0.9, 0.55, 1.0]);
                         st_set(st, "done", 1.0);
                         sim.burst_n(sim.pos[me], 40, 6.5, [1.0, 0.84, 0.38]);
                         sim.ring_n(sim.pos[me], 5.0, [1.0, 0.86, 0.45]);
@@ -963,6 +1019,7 @@ fn native_tick(sim: &mut Sim, me: usize, module: &str, props: &Map, st: &mut Map
                 sim.burst_n(p, 6, 2.4, [1.0, 0.72, 0.36]);
                 sim.ring_n(p, 1.15, [1.0, 0.65, 0.30]);
                 sim.emit_n("thud");
+                sim.sfx("thud");
             }
         }
         "phy_bouncy" => {
@@ -1082,6 +1139,7 @@ fn anime_tick(sim: &mut Sim, _me: usize, _props: &Map, st: &mut Map) {
             st_set(st, "spin_s", 1.0);
             do_ring = true;
             do_burst = true;
+            sim.sfx("whoosh");
         }
         if u >= 1.0 {
             st_set(st, "spin_s", 0.0);
@@ -1098,10 +1156,18 @@ fn anime_tick(sim: &mut Sim, _me: usize, _props: &Map, st: &mut Map) {
         tail_out = 0.2 + arc * 0.6;
         tail_sway = 0.0;
         head_tilt = 0.0;
+        if u < 0.1 && st_get(st, "take_s", 0.0) < 0.5 {
+            st_set(st, "take_s", 1.0);
+            sim.sfx("jump");
+        }
         if u > 0.9 && st_get(st, "land_s", 0.0) < 0.5 {
             st_set(st, "land_s", 1.0);
             do_ring = true;
             do_burst = true;
+            sim.sfx("thud");
+        }
+        if u > 0.1 {
+            st_set(st, "take_s", 0.0);
         }
         if u < 0.1 {
             st_set(st, "land_s", 0.0);
@@ -1208,4 +1274,19 @@ fn anime_tick(sim: &mut Sim, _me: usize, _props: &Map, st: &mut Map) {
         sim.ring_n([0.0, 0.5 + root_y, 0.0], 3.2, [1.0, 0.62, 0.82]);
         sim.flash_n(1.0, 0.70, 0.88, 0.14);
     }
+    // HUD: title + current move
+    let move_name = if phase < 2.0 {
+        "IDLE"
+    } else if phase < 3.3 {
+        "WAVE"
+    } else if phase < 4.6 {
+        "SPIN"
+    } else if phase < 5.9 {
+        "JUMP"
+    } else {
+        "POSE"
+    };
+    sim.hud_rect(474.0, 632.0, 332.0, 72.0, [0.05, 0.03, 0.10, 0.50]);
+    sim.hud_text_c(640.0, 644.0, 26.0, "HOSHINO STAGE", [1.0, 0.80, 0.92, 1.0]);
+    sim.hud_text_c(640.0, 680.0, 17.0, &format!("MOVE  {move_name}"), [0.85, 0.88, 1.0, 0.92]);
 }

@@ -30,6 +30,32 @@ struct State {
     frames: u32,
     fps: f32,
     title_t: f32,
+    sig: u64,
+    watch_t: Instant,
+    reload_flash: f32,
+}
+
+/// Signature of scenes / behaviours / assets so `aether run` can hot-reload on file changes.
+fn project_sig(root: &std::path::Path) -> u64 {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    let mut add = |p: &std::path::Path| {
+        if let Ok(md) = std::fs::metadata(p) {
+            let t = md.modified().ok().and_then(|m| m.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_nanos() as u64).unwrap_or(0);
+            h ^= t ^ md.len().wrapping_mul(0x9E37_79B9_7F4A_7C15);
+            h = h.wrapping_mul(0x100_0000_01b3);
+        }
+    };
+    add(&root.join("aether.project.json"));
+    for dir in ["scenes", "behaviours", "assets"] {
+        if let Ok(rd) = std::fs::read_dir(root.join(dir)) {
+            let mut paths: Vec<_> = rd.flatten().map(|e| e.path()).collect();
+            paths.sort();
+            for p in paths {
+                add(&p);
+            }
+        }
+    }
+    h
 }
 
 pub fn run_window(root: &PathBuf, scene: Option<&str>) -> Result<()> {
@@ -64,6 +90,7 @@ pub fn run_window(root: &PathBuf, scene: Option<&str>) -> Result<()> {
     };
     surface.configure(&device, &config);
     let gpu = Gpu::new(device, queue, info, format);
+    let project_root_sig = project.root.clone();
 
     let mut st = State {
         window,
@@ -80,6 +107,9 @@ pub fn run_window(root: &PathBuf, scene: Option<&str>) -> Result<()> {
         frames: 0,
         fps: 0.0,
         title_t: 0.0,
+        sig: project_sig(&project_root_sig),
+        watch_t: Instant::now(),
+        reload_flash: 0.0,
     };
 
     event_loop.run(move |event, elwt| match event {
@@ -128,6 +158,28 @@ pub fn run_window(root: &PathBuf, scene: Option<&str>) -> Result<()> {
                     st.acc -= step;
                     n += 1;
                 }
+                // play queued sound effects
+                for name in st.sim.audio.drain(..) {
+                    crate::audio::sfx(&name);
+                }
+                // hot reload: watch scenes / behaviours / assets and rebuild the sim on change
+                if st.reload_flash > 0.0 {
+                    st.reload_flash = (st.reload_flash - dt).max(0.0);
+                }
+                if st.watch_t.elapsed().as_secs_f32() > 0.6 {
+                    st.watch_t = now;
+                    let sig = project_sig(&st.project.root);
+                    if sig != st.sig {
+                        st.sig = sig;
+                        if let Ok((sim, v)) = headless::load_sim(&st.project, st.scene_name.as_deref()) {
+                            st.sim = sim;
+                            if let Ok(sc) = Scene::parse(&v) {
+                                st.scene = sc;
+                            }
+                            st.reload_flash = 2.0;
+                        }
+                    }
+                }
                 let frame = match st.surface.get_current_texture() {
                     Ok(f) => f,
                     Err(wgpu::SurfaceError::Lost | wgpu::SurfaceError::Outdated) => {
@@ -158,7 +210,8 @@ pub fn run_window(root: &PathBuf, scene: Option<&str>) -> Result<()> {
                         Some("win") => "YOU WIN — press R to play again".to_string(),
                         _ => format!("Orbs left: {remaining}"),
                     };
-                    st.window.set_title(&format!("{} — {} — {:.0} fps", st.project.manifest.name, status, st.fps));
+                    let reload = if st.reload_flash > 0.0 { "RELOADED — " } else { "" };
+                    st.window.set_title(&format!("{}{} — {} — {:.0} fps", reload, st.project.manifest.name, status, st.fps));
                 }
             }
             _ => {}

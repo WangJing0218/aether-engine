@@ -337,6 +337,11 @@ fn tools() -> Vec<Value> {
             } }
         }),
         json!({
+            "name": "play_profile",
+            "description": "Measure raw simulation throughput of the project (no rendering): ms/tick, ticks per second, realtime headroom, entity/script/particle counts. Use it to spot performance regressions after edits.",
+            "inputSchema": { "type": "object", "properties": { "ticks": { "type": "integer", "default": 600 } } }
+        }),
+        json!({
             "name": "critic_play",
             "description": "Autopilot playtest: a deterministic bot tries to collect every `orb` and reach the `goal`. Reports ticks, events, stuck ticks, script errors, remaining targets and whether the game is completable. Does not disturb the interactive session.",
             "inputSchema": { "type": "object", "properties": { "maxTicks": { "type": "integer", "default": 3600 } } }
@@ -671,6 +676,11 @@ fn dispatch(sess: &mut Session, name: &str, args: &Value) -> Result<Value> {
                 ],
                 "isError": false
             }))
+        }
+        "play_profile" => {
+            let ticks = args.get("ticks").and_then(|v| v.as_u64()).unwrap_or(600) as u32;
+            let v = headless::profile(&sess.project, sess.scene_name.as_deref(), ticks)?;
+            Ok(ok_text(serde_json::to_string_pretty(&v)?))
         }
         "critic_play" => {
             let max_ticks = args.get("maxTicks").and_then(|v| v.as_u64()).unwrap_or(3600) as u32;

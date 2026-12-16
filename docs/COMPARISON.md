@@ -1,6 +1,7 @@
 # Aether Engine 与主流 / 其他优秀游戏引擎对比
 
 > 写于 2026-12-17。Aether 当前版本 **0.2.0-preview（pre-1.0）**：初版公开提交不算 v1.0，v1.0 留给功能全面后的版本。
+> 全流程 AI 开发适配性评测见 [`AI_PIPELINE_EVAL.md`](AI_PIPELINE_EVAL.md)（HUD、程序化音效、热重载、性能剖析已补齐）。
 > 本文尽量客观：既写 Aether 的差异化优势，也写它和成熟引擎的真实差距。
 
 ---
@@ -26,7 +27,7 @@
 | 渲染 | wgpu 前向管线：2048 阴影、4×MSAA HDR、PBR-lite、程序化天空/星野、动态水面、8 点光、程序化材质图案（砖/木板/网格/地砖/棋盘/条纹）+ 噪声细节、贴图模型、Bloom、ACES、暗角、色散、屏幕闪光、抖动去色带 |
 | 特效 | GPU 粒子（发光点/冲击波环）、拖尾、爆发、闪光、火焰余烬、节拍粒子 |
 | 资产 | GLB（glTF 2.0 二进制，多材质 + baseColor 贴图 + mipmap）、OBJ + MTL；`inspect-model` / `import-model` / MCP `asset_*` |
-| AI 接口 | MCP 24 工具（场景读写/补丁校验、行为写入、资产导入、试玩步进、离屏截帧返回图片、自动通关、确定性自检、规则解释）+ 13 个 CLI 命令 |
+| AI 接口 | MCP 25 工具（场景读写/补丁校验、行为写入、资产导入、试玩步进、离屏截帧返回图片、自动通关、确定性自检、性能剖析、规则解释）+ 14 个 CLI 命令 |
 | 校验 | 26 条规则码（AE1xx/AE2xx）+ `explain_rule` |
 | 模板/样例 | 9 个可运行项目：Aether Garden（平台收集）、Neon Drift（夜跑）、Ember Vault（俯视地牢）、Model Garden（GLB/OBJ 展示）、Rune Siege（塔防）、Prism Breaker（打砖块）、Sky Flap（横版飞行）、Chain Reaction（物理沙盒）、Hoshino Stage（二次元偶像程序化舞蹈） |
 | 性能实测 | 自动通关耗时（release，bot）：塔防 3053 tick **15 ms**（Rhai 解释器版 793 ms，**≈53×**）；打砖块 3114 tick **2 ms**（Rhai 136 ms，**≈68×**）；物理沙盒 156 tick <1 ms（Rhai 15 ms）；冷启动到 1080p 成图 ~0.8 s |
@@ -42,8 +43,8 @@
 | 渲染 | 前向 PBR-lite：阴影/天空/水面/材质图案/粒子/后处理 | Nanite、Lumen GI、光追、虚拟阴影、体积云、Niagara | URP/HDRP/SRP、光追、VFX Graph | Forward+/Mobile/Compatibility，GI 可选 |
 | 物理 | 球/盒/AABB 刚体 + 射线 + 爆炸（自研，轻量） | Chaos（刚体/布娃娃/车辆/破碎/流体） | PhysX / Box2D（2D） | Jolt / GodotPhysics（3D），GodotPhysics（2D） |
 | 动画 | 无骨骼动画（仅程序化部件动画） | 骨骼/蒙太奇/IK/控制绑定 | Mecanim/Animator/Timeline | Skeleton3D/AnimationTree |
-| 音频 | 无 | 完整（MetaSounds） | 完整（FMOD/Wwise 集成） | 完整（AudioStreamPlayer） |
-| UI | 无（仅世界空间物体） | UMG | UGUI/UI Toolkit | Control 节点体系 |
+| 音频 | 程序化 12+ 音效（winmm 单通道，无 BGM 混音） | 完整（MetaSounds） | 完整（FMOD/Wwise 集成） | 完整（AudioStreamPlayer） |
+| UI | 像素字体 HUD（矩形/文字/进度条，无交互控件） | UMG | UGUI/UI Toolkit | Control 节点体系 |
 | 编辑器 | 无（CLI + MCP + 窗口试玩） | 全功能 | 全功能 | 全功能 |
 | 平台 | Windows 实测（代码跨平台） | 全平台 + 主机 | 全平台 + 主机 | 全平台 + Web |
 | 体积/启动 | **6.6 MB / 0.8 s 出图** | 数十 GB / 分钟级 | GB 级 / 十秒级 | ~100 MB / 秒级 |
@@ -86,8 +87,8 @@
 | 渲染画质/上限 | 3 | **5** | 4.5 | 3.5 | 3 | 4.5 |
 | 物理完备度 | 2.5 | **5** | 4.5 | 4 | 3 | 3.5 |
 | 动画 | 1.5 | **5** | **5** | 4 | 2.5 | 4 |
-| 音频 | 0 | **5** | **5** | 4.5 | 2 | 3.5 |
-| UI/HUD | 0.5 | **5** | **5** | 4.5 | 2 | 4 |
+| 音频 | 2 | **5** | **5** | 4.5 | 2 | 3.5 |
+| UI/HUD | 3 | **5** | **5** | 4.5 | 2 | 4 |
 | 编辑器 | 1 | **5** | **5** | 4.5 | 1 | 4 |
 | 平台覆盖 | 2 | **5** | **5** | 4.5 | 3 | 2.5 |
 | 资产生态/社区 | 1 | **5** | **5** | 4 | 3 | 1.5 |

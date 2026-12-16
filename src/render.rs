@@ -3,9 +3,11 @@
 #![allow(dead_code)]
 
 use crate::assets::{self, Model, TexImage};
+use crate::font;
 use crate::math::*;
 use crate::mesh::{self, Vertex};
 use crate::project::Scene;
+use crate::script::HudCmd;
 use crate::sim::Sim;
 use anyhow::{anyhow, Result};
 use bytemuck::{Pod, Zeroable};
@@ -110,6 +112,14 @@ pub struct ParticleRaw {
     pub extra: [f32; 4],
 }
 
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Pod, Zeroable)]
+pub struct HudInstance {
+    pub rect: [f32; 4],
+    pub uv: [f32; 4],
+    pub color: [f32; 4],
+}
+
 pub struct RenderData {
     pub instances: HashMap<String, Vec<InstanceRaw>>,
     pub shadow_instances: HashMap<String, Vec<InstanceRaw>>,
@@ -119,6 +129,8 @@ pub struct RenderData {
     pub particles: Vec<ParticleRaw>,
     /// Screen flash rgb + strength.
     pub flash: [f32; 4],
+    /// HUD quads (virtual 720p pixels, scaled by the renderer).
+    pub hud: Vec<HudInstance>,
     pub uniform: FrameUniform,
 }
 
@@ -261,7 +273,33 @@ pub fn build_render(root: &Path, scene: &Scene, sim: &Sim, width: u32, height: u
         });
     }
 
-    RenderData { instances, shadow_instances, models, particles, flash: sim.flash, uniform }
+    // HUD: expand text commands into per-glyph quads using the built-in 5x7 pixel font
+    let mut hud: Vec<HudInstance> = Vec::new();
+    for cmd in &sim.hud {
+        match cmd {
+            HudCmd::Rect { x, y, w, h, color } => hud.push(HudInstance { rect: [*x, *y, *w, *h], uv: font::white_uv(), color: *color }),
+            HudCmd::Text { x, y, px, text, color } => {
+                let scale = *px / 7.0;
+                let adv = 6.0 * scale;
+                for (i, ch) in text.chars().enumerate() {
+                    if ch == ' ' {
+                        continue;
+                    }
+                    let slot = font::glyph_slot(ch);
+                    if slot == 0 {
+                        continue;
+                    }
+                    hud.push(HudInstance {
+                        rect: [x + i as f32 * adv, *y, 8.0 * scale, 8.0 * scale],
+                        uv: font::glyph_uv(slot),
+                        color: *color,
+                    });
+                }
+            }
+        }
+    }
+
+    RenderData { instances, shadow_instances, models, particles, flash: sim.flash, hud, uniform }
 }
 
 // ---------------------------------------------------------------------------
@@ -308,6 +346,9 @@ pub struct Gpu {
     sky_pipeline: wgpu::RenderPipeline,
     mesh_pipeline: wgpu::RenderPipeline,
     particle_pipeline: wgpu::RenderPipeline,
+    hud_pipeline: wgpu::RenderPipeline,
+    hud_bind: wgpu::BindGroup,
+    hud_ubo: wgpu::Buffer,
     bright_pipeline: wgpu::RenderPipeline,
     blur_pipeline: wgpu::RenderPipeline,
     composite_pipeline: wgpu::RenderPipeline,
@@ -655,6 +696,108 @@ impl Gpu {
             multiview: None,
         });
 
+        // HUD: pixel font atlas (R8) + screen-space quad pipeline
+        let hud_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("hud"),
+            entries: &[
+                uniform_entry(0, wgpu::ShaderStages::VERTEX),
+                tex_entry(1),
+                sampler_entry(2),
+            ],
+        });
+        let atlas_data = font::build_atlas();
+        let atlas_tex = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("hud_atlas"),
+            size: wgpu::Extent3d { width: font::ATLAS_W, height: font::ATLAS_H, depth_or_array_layers: 1 },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::R8Unorm,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            view_formats: &[],
+        });
+        {
+            let row = font::ATLAS_W as usize;
+            let padded = row.div_ceil(256) * 256;
+            let mut buf = vec![0u8; padded * font::ATLAS_H as usize];
+            for y in 0..font::ATLAS_H as usize {
+                buf[y * padded..y * padded + row].copy_from_slice(&atlas_data[y * row..y * row + row]);
+            }
+            queue.write_texture(
+                wgpu::ImageCopyTexture { texture: &atlas_tex, mip_level: 0, origin: wgpu::Origin3d::ZERO, aspect: wgpu::TextureAspect::All },
+                &buf,
+                wgpu::ImageDataLayout { offset: 0, bytes_per_row: Some(padded as u32), rows_per_image: Some(font::ATLAS_H) },
+                wgpu::Extent3d { width: font::ATLAS_W, height: font::ATLAS_H, depth_or_array_layers: 1 },
+            );
+        }
+        let atlas_view = atlas_tex.create_view(&wgpu::TextureViewDescriptor::default());
+        let hud_sampler = device.create_sampler(&wgpu::SamplerDescriptor {
+            label: Some("hud_sampler"),
+            address_mode_u: wgpu::AddressMode::ClampToEdge,
+            address_mode_v: wgpu::AddressMode::ClampToEdge,
+            address_mode_w: wgpu::AddressMode::ClampToEdge,
+            mag_filter: wgpu::FilterMode::Nearest,
+            min_filter: wgpu::FilterMode::Nearest,
+            ..Default::default()
+        });
+        let hud_ubo = device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("hud_ubo"),
+            size: 256,
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        let hud_bind = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("hud_bind"),
+            layout: &hud_layout,
+            entries: &[
+                wgpu::BindGroupEntry { binding: 0, resource: hud_ubo.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::TextureView(&atlas_view) },
+                wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::Sampler(&hud_sampler) },
+            ],
+        });
+        let hud_shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("hud"),
+            source: wgpu::ShaderSource::Wgsl(include_str!("shaders/hud.wgsl").into()),
+        });
+        let hud_pl = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: Some("hud_pl"),
+            bind_group_layouts: &[&hud_layout],
+            push_constant_ranges: &[],
+        });
+        let hud_inst_layout = wgpu::VertexBufferLayout {
+            array_stride: std::mem::size_of::<HudInstance>() as u64,
+            step_mode: wgpu::VertexStepMode::Instance,
+            attributes: &[
+                wgpu::VertexAttribute { format: wgpu::VertexFormat::Float32x4, offset: 0, shader_location: 0 },
+                wgpu::VertexAttribute { format: wgpu::VertexFormat::Float32x4, offset: 16, shader_location: 1 },
+                wgpu::VertexAttribute { format: wgpu::VertexFormat::Float32x4, offset: 32, shader_location: 2 },
+            ],
+        };
+        let hud_pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some("hud_pipeline"),
+            layout: Some(&hud_pl),
+            vertex: wgpu::VertexState {
+                module: &hud_shader,
+                entry_point: "vs_main",
+                compilation_options: Default::default(),
+                buffers: &[hud_inst_layout],
+            },
+            fragment: Some(wgpu::FragmentState {
+                module: &hud_shader,
+                entry_point: "fs_main",
+                compilation_options: Default::default(),
+                targets: &[Some(wgpu::ColorTargetState {
+                    format: target_format,
+                    blend: Some(wgpu::BlendState::ALPHA_BLENDING),
+                    write_mask: wgpu::ColorWrites::ALL,
+                })],
+            }),
+            primitive: wgpu::PrimitiveState { topology: wgpu::PrimitiveTopology::TriangleList, cull_mode: None, ..Default::default() },
+            depth_stencil: None,
+            multisample: wgpu::MultisampleState::default(),
+            multiview: None,
+        });
+
         let sky_pl = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("sky_pl"),
             bind_group_layouts: &[&frame_layout],
@@ -796,6 +939,9 @@ impl Gpu {
             sky_pipeline,
             mesh_pipeline,
             particle_pipeline,
+            hud_pipeline,
+            hud_bind,
+            hud_ubo,
             bright_pipeline,
             blur_pipeline,
             composite_pipeline,
@@ -1049,6 +1195,12 @@ impl Gpu {
             let bytes: Vec<u8> = bytemuck::cast_slice(&data.particles).to_vec();
             self.upload_bytes("particles", &bytes);
         }
+        if !data.hud.is_empty() {
+            let scale = h as f32 / 720.0;
+            self.queue.write_buffer(&self.hud_ubo, 0, bytemuck::cast_slice(&[w as f32, h as f32, scale, 0.0f32]));
+            let bytes: Vec<u8> = bytemuck::cast_slice(&data.hud).to_vec();
+            self.upload_bytes("hud", &bytes);
+        }
 
         let mut enc = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("frame") });
         let t = self.targets.as_ref().unwrap();
@@ -1150,6 +1302,27 @@ impl Gpu {
 
         // ---- 4. composite ----
         fullscreen(&mut enc, "composite", &self.composite_pipeline, &t.bg_comp, target);
+
+        // ---- 5. HUD overlay (loads the composited frame) ----
+        if !data.hud.is_empty() {
+            if let Some(hb) = self.inst_bufs.get("hud") {
+                let mut pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
+                    label: Some("hud"),
+                    color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                        view: target,
+                        resolve_target: None,
+                        ops: wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store },
+                    })],
+                    depth_stencil_attachment: None,
+                    timestamp_writes: None,
+                    occlusion_query_set: None,
+                });
+                pass.set_pipeline(&self.hud_pipeline);
+                pass.set_bind_group(0, &self.hud_bind, &[]);
+                pass.set_vertex_buffer(0, hb.slice(..));
+                pass.draw(0..6, 0..data.hud.len() as u32);
+            }
+        }
 
         self.queue.submit(Some(enc.finish()));
     }

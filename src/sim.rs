@@ -5,7 +5,7 @@
 use crate::math::*;
 use crate::physics::{self, Shape};
 use crate::project::{Component, Project, Scene};
-use crate::script::{build_engine, json_to_dyn, Ctx, Particle, RayWorld, SimEvent, WorldBuf};
+use crate::script::{build_engine, json_to_dyn, Ctx, HudCmd, Particle, RayWorld, SimEvent, WorldBuf};
 use anyhow::{bail, Result};
 use rhai::{Dynamic, Engine, Map, AST};
 use std::collections::{BTreeMap, HashMap};
@@ -108,6 +108,10 @@ pub struct Sim {
     pub globals: BTreeMap<String, f64>,
     /// Deterministic GPU particles (spawned via ctx.burst / ctx.burst_self).
     pub particles: Vec<Particle>,
+    /// Immediate-mode HUD commands for the current tick.
+    pub hud: Vec<HudCmd>,
+    /// Sound effect names queued for the current tick (drained by the window player).
+    pub audio: Vec<String>,
     pub rng: u64,
     engine: Arc<Engine>,
     pub kill_y: f32,
@@ -248,6 +252,8 @@ impl Sim {
             outcome: None,
             globals: BTreeMap::new(),
             particles: vec![],
+            hud: vec![],
+            audio: vec![],
             rng: 0x9E37_79B9_7F4A_7C15,
             engine,
             kill_y: -30.0,
@@ -284,6 +290,10 @@ impl Sim {
     pub fn step(&mut self) {
         let dt = self.dt();
         self.time = self.tick as f32 * dt;
+
+        // per-tick transient channels
+        self.hud.clear();
+        self.audio.clear();
 
         // 0. raycast world snapshot (shared by every script this tick)
         let ray_world = Arc::new(RayWorld {
@@ -356,6 +366,8 @@ impl Sim {
                 flash: self.flash,
                 inv_mass: self.inv_mass.clone(),
                 ray_world: ray_world.clone(),
+                hud: self.hud.clone(),
+                audio: self.audio.clone(),
                 me,
                 events: vec![],
                 rng: self.rng,
@@ -395,6 +407,8 @@ impl Sim {
             self.globals = std::mem::take(&mut buf.globals);
             self.particles = std::mem::take(&mut buf.particles);
             self.flash = buf.flash;
+            self.hud = std::mem::take(&mut buf.hud);
+            self.audio = std::mem::take(&mut buf.audio);
             // scripts may inject inputs (autoplay); keep the changes
             for (k, v) in buf.input.iter() {
                 self.input.insert(k.clone(), *v);
@@ -441,6 +455,25 @@ impl Sim {
         for _ in 0..n {
             self.step();
         }
+    }
+
+    // ---- HUD / audio helpers used by native behaviours ----
+    pub fn sfx(&mut self, name: &str) {
+        self.audio.push(name.to_string());
+    }
+    pub fn hud_rect(&mut self, x: f32, y: f32, w: f32, h: f32, color: [f32; 4]) {
+        self.hud.push(HudCmd::Rect { x, y, w, h, color });
+    }
+    pub fn hud_text(&mut self, x: f32, y: f32, px: f32, text: impl Into<String>, color: [f32; 4]) {
+        self.hud.push(HudCmd::Text { x, y, px, text: text.into(), color });
+    }
+    pub fn hud_text_c(&mut self, cx: f32, y: f32, px: f32, text: &str, color: [f32; 4]) {
+        let w = text.chars().count() as f32 * 6.0 * (px / 7.0);
+        self.hud_text(cx - w * 0.5, y, px, text, color);
+    }
+    pub fn hud_bar(&mut self, x: f32, y: f32, w: f32, h: f32, frac: f32, fg: [f32; 4], bg: [f32; 4]) {
+        self.hud_rect(x, y, w, h, bg);
+        self.hud_rect(x, y, w * frac.clamp(0.0, 1.0), h, fg);
     }
 
     /// Rigid-body style physics step: gravity, damping, integration, static and dynamic contacts
@@ -711,6 +744,8 @@ impl Sim {
             "particles": self.particles.len(),
             "contacts": self.contacts.len(),
             "flash": self.flash[3],
+            "hud": self.hud.len(),
+            "audio": self.audio.len(),
             "camera": { "eye": self.camera.eye, "target": self.camera.target, "fov": self.camera.fov_deg },
         })
     }
